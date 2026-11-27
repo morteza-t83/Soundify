@@ -1,0 +1,15 @@
+{
+  "@@locale": "fa",
+  "welcomeTitleOne": "موسیقی، به سلیقهٔ خودت",
+  "welcomeDescriptionOne": "آهنگ‌های محبوبت را پیدا کن و لحظه‌هایت را بهتر بساز.",
+  "welcomeTitleTwo": "همه‌چیز برای تو",
+  "welcomeDescriptionTwo": "آهنگ‌های محبوبت را ذخیره کن و برای هر حال‌وهوا فهرست بساز.",
+  "welcomeTitleThree": "پخش را بزن",
+  "welcomeDescriptionThree": "برای کشف آهنگ بعدی محبوبت آماده شو.",
+  "skip": "رد کردن",
+  "next": "بعدی",
+  "getStarted": "شروع",
+  "startupPreferencesError": "بارگذاری تنظیمات آغازین ممکن نشد.",
+  "retry": "تلاش دوباره",
+  "language": "زبان"
+}
