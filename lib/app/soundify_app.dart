@@ -35,7 +35,9 @@ class _SoundifyAppState extends State<SoundifyApp> {
   Future<void> _completeOnboarding() async {
     await widget.dependencies.onboardingService.complete();
     if (mounted) {
-      setState(() => _onboardingComplete = SynchronousFuture(true));
+      setState(() {
+        _onboardingComplete = SynchronousFuture(true);
+      });
     }
   }
 
@@ -76,9 +78,11 @@ class _SoundifyAppState extends State<SoundifyApp> {
             }
             if (snapshot.hasError) {
               return SplashPage(
-                onRetry: () => setState(
-                  () => _onboardingComplete = _loadStartupPreferences(),
-                ),
+                onRetry: () {
+                  setState(() {
+                    _onboardingComplete = _loadStartupPreferences();
+                  });
+                },
               );
             }
             if (snapshot.data != true) {
