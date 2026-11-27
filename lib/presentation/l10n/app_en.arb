@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "welcomeTitleOne": "Your music, your way",
+  "welcomeDescriptionOne": "Find the tracks you love and make every moment a little better.",
+  "welcomeTitleTwo": "Make it yours",
+  "welcomeDescriptionTwo": "Save favorites and build playlists for every mood.",
+  "welcomeTitleThree": "Press play",
+  "welcomeDescriptionThree": "Get ready to discover your next favorite sound.",
+  "skip": "Skip",
+  "next": "Next",
+  "getStarted": "Get started",
+  "startupPreferencesError": "Could not load startup preferences.",
+  "retry": "Retry",
+  "language": "Language",
+  "languageSaveError": "Could not save the language. Try again.",
+  "onboardingSaveError": "Could not save your progress. Try again."
+}

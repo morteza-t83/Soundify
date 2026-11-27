@@ -11,6 +11,14 @@
 
 - Use clear names and self-explanatory code. Do not add comments or documentation comments to source code or tests, except when required by tooling or licensing.
 
+## Verification and review
+
+- For every ticket, Android emulator and physical-device testing are the user's responsibility. Never launch an emulator, install or run the app on either target, or perform device testing without explicit user permission.
+- Chrome testing is allowed and encouraged for supported UI and navigation flows. Do not introduce Web-specific implementation changes solely to enable Chrome testing.
+- Unit tests, static analysis, formatting, and build verification are allowed. Run the checks relevant to the change and report their results separately from manual verification.
+- Avoid prolonged verification, repeated retries, and review-fix-review cycles. Get explicit approval before entering a repeated review cycle.
+- Report verification blockers and provide a concise manual Android checklist when device verification is needed.
+
 ## Git workflow
 
 - Create a branch from the latest `master` for each ticket, named `<type>/<ticket-id>-<short-description>`.
