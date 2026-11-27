@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../application/appearance/stores/appearance_store.dart';
 import '../../appearance/widgets/language_selector.dart';
 import '../../l10n/app_localizations.dart';
+import '../widgets/slide_progress.dart';
+import '../widgets/welcome_slide.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
@@ -19,12 +21,32 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
+  static final _slides = <WelcomeSlide Function(AppLocalizations)>[
+    (strings) => WelcomeSlide(
+      icon: Icons.headphones,
+      title: strings.welcomeTitleOne,
+      description: strings.welcomeDescriptionOne,
+    ),
+    (strings) => WelcomeSlide(
+      icon: Icons.favorite,
+      title: strings.welcomeTitleTwo,
+      description: strings.welcomeDescriptionTwo,
+    ),
+    (strings) => WelcomeSlide(
+      icon: Icons.play_circle_fill,
+      title: strings.welcomeTitleThree,
+      description: strings.welcomeDescriptionThree,
+    ),
+  ];
+
   int _index = 0;
   bool _saving = false;
 
-  Future<void> _continue(int slideCount) async {
+  bool get _hasNextSlide => _index + 1 < _slides.length;
+
+  Future<void> _continue() async {
     if (_saving) return;
-    if (_index < slideCount - 1) {
+    if (_hasNextSlide) {
       setState(() => _index++);
       return;
     }
@@ -44,26 +66,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    final slides = [
-      (
-        icon: Icons.headphones,
-        title: localizations.welcomeTitleOne,
-        description: localizations.welcomeDescriptionOne,
-      ),
-      (
-        icon: Icons.favorite,
-        title: localizations.welcomeTitleTwo,
-        description: localizations.welcomeDescriptionTwo,
-      ),
-      (
-        icon: Icons.play_circle_fill,
-        title: localizations.welcomeTitleThree,
-        description: localizations.welcomeDescriptionThree,
-      ),
-    ];
-    final slide = slides[_index];
-    final isLastSlide = _index == slides.length - 1;
 
     return Scaffold(
       body: SafeArea(
@@ -83,36 +85,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ],
               ),
               const Spacer(),
-              _WelcomeSlide(
-                icon: slide.icon,
-                title: slide.title,
-                description: slide.description,
-              ),
+              _slides[_index](localizations),
               const Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var index = 0; index < slides.length; index++)
-                    Container(
-                      width: 8,
-                      height: 8,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: index == _index
-                            ? colors.primary
-                            : colors.outlineVariant,
-                      ),
-                    ),
-                ],
-              ),
+              SlideProgress(count: _slides.length, activeIndex: _index),
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _saving ? null : () => _continue(slides.length),
+                  onPressed: _saving ? null : _continue,
                   child: Text(
-                    isLastSlide ? localizations.getStarted : localizations.next,
+                    _hasNextSlide
+                        ? localizations.next
+                        : localizations.getStarted,
                   ),
                 ),
               ),
@@ -120,37 +104,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _WelcomeSlide extends StatelessWidget {
-  const _WelcomeSlide({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 112, color: theme.colorScheme.primary),
-        const SizedBox(height: 32),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 12),
-        Text(description, textAlign: TextAlign.center),
-      ],
     );
   }
 }
