@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -253,6 +254,39 @@ void main() {
       ),
     );
   });
+
+  test(
+    'preserves response metadata when the connection closes mid-body',
+    () async {
+      adapter.respond = (_) => ResponseBody(
+        Stream<Uint8List>.error(
+          const HttpException('Connection closed mid-body'),
+        ),
+        429,
+        headers: {
+          'retry-after': ['45'],
+        },
+      );
+
+      await expectLater(
+        client.request<void>('/auth/login', options: post),
+        throwsA(
+          isA<RequestFailure>()
+              .having(
+                (failure) => failure.kind,
+                'kind',
+                RequestFailureKind.connection,
+              )
+              .having((failure) => failure.statusCode, 'status', 429)
+              .having(
+                (failure) => failure.retryAfter,
+                'retry delay',
+                const Duration(seconds: 45),
+              ),
+        ),
+      );
+    },
+  );
 }
 
 class _ApiAdapter implements HttpClientAdapter {

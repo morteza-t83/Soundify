@@ -75,7 +75,9 @@ class _ApiResponseTransformer extends BackgroundTransformer {
     try {
       return await super.transformResponse(options, responseBody);
     } catch (error, stackTrace) {
-      if (error is! DioException && error is! FormatException) {
+      if (error is! DioException &&
+          error is! FormatException &&
+          error is! IOException) {
         rethrow;
       }
       final statusCode = responseBody.statusCode;
@@ -93,9 +95,12 @@ class _ApiResponseTransformer extends BackgroundTransformer {
       throw DioException(
         requestOptions: options,
         response: response,
-        type: options.validateStatus(statusCode)
-            ? DioExceptionType.unknown
-            : DioExceptionType.badResponse,
+        type: switch (error) {
+          IOException() => DioExceptionType.connectionError,
+          FormatException() when !options.validateStatus(statusCode) =>
+            DioExceptionType.badResponse,
+          _ => DioExceptionType.unknown,
+        },
         error: error,
         stackTrace: stackTrace,
       );
