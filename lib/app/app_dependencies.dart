@@ -1,12 +1,10 @@
-import 'package:dio/dio.dart';
-
 import '../core/network/dio_client.dart';
 
 class AppDependencies {
   AppDependencies({required String? Function() readAccessToken})
-    : dio = createDioClient(readAccessToken: readAccessToken);
+    : apiClient = DioClient(readAccessToken: readAccessToken);
 
-  final Dio dio;
+  final DioClient apiClient;
 
-  void dispose() => dio.close(force: true);
+  void dispose() => apiClient.close();
 }
