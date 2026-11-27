@@ -89,7 +89,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   children: [
                     Row(
                       children: [
-                        const LanguageSelector(),
+                        LanguageSelector(enabled: !_saving),
                         const Spacer(),
                         TextButton(
                           onPressed: canComplete ? _complete : null,

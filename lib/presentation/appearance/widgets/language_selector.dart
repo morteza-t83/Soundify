@@ -5,7 +5,9 @@ import '../../../application/appearance/stores/appearance_store.dart';
 import '../../l10n/app_localizations.dart';
 
 class LanguageSelector extends StatelessWidget {
-  const LanguageSelector({super.key});
+  const LanguageSelector({super.key, required this.enabled});
+
+  final bool enabled;
 
   static const _nativeNames = {'en': 'English', 'fa': 'فارسی'};
 
@@ -27,7 +29,7 @@ class LanguageSelector extends StatelessWidget {
       (AppearanceStore store) => store.isSavingLanguage,
     );
     return PopupMenuButton<Locale>(
-      enabled: !saving,
+      enabled: enabled && !saving,
       tooltip: AppLocalizations.of(context)!.language,
       icon: const Icon(Icons.language),
       onSelected: (locale) => _selectLanguage(context, locale),
