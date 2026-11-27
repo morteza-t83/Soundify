@@ -7,6 +7,13 @@ import 'auth_interceptor.dart';
 
 const soundifyApiBaseUrl = 'https://soundify.easyfound.ir/api/v1';
 final _retryDelaySecondsPattern = RegExp(r'^[0-9]+$');
+final _httpDatePattern = RegExp(
+  r'^(?:[a-z]{3}, [0-9]{2} [a-z]{3} [0-9]{4} |'
+  r'[a-z]+, [0-9]{2}-[a-z]{3}-[0-9]{2} |'
+  r'[a-z]{3} [a-z]{3} (?: [0-9]|[0-9]{2}) )'
+  r'[0-9]{2}:[0-9]{2}:[0-9]{2} (?:GMT|[0-9]{4})$',
+  caseSensitive: false,
+);
 final _httpDateFieldsSeparator = RegExp(r'[ ,:-]+');
 
 class DioClient {
@@ -140,6 +147,9 @@ Duration? _parseRetryAfter(String? header, DateTime Function() now) {
   if (_retryDelaySecondsPattern.hasMatch(value)) {
     return _delayFromSeconds(int.tryParse(value, radix: 10));
   }
+  if (!_httpDatePattern.hasMatch(value)) {
+    return null;
+  }
 
   try {
     var date = HttpDate.parse(value);
@@ -148,7 +158,7 @@ Duration? _parseRetryAfter(String? header, DateTime Function() now) {
     final dayField = fields[hasWeekdayComma ? 1 : 2];
     final hourIndex = hasWeekdayComma ? 4 : 3;
     final currentTime = now().toUtc();
-    if (value.contains('-') && fields[3].length == 2) {
+    if (value.contains('-')) {
       final cutoff = currentTime.copyWith(year: currentTime.year + 50);
       final cutoffCentury = cutoff.year ~/ 100 * 100;
       date = date.copyWith(year: cutoffCentury + date.year);

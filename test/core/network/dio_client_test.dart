@@ -174,6 +174,8 @@ void main() {
     '0xff',
     '9223372036854775807',
     'Wed, 31 Feb 2027 12:00:00 GMT',
+    'Fri, 27 Nov 26 12:10:00 GMT',
+    'Fri, 27 Nov 2026 1:10:00 GMT',
   ]) {
     test(
       'uses the body retry delay when Retry-After is $retryHeader',
