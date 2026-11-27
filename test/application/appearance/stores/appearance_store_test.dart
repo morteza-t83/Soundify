@@ -84,14 +84,15 @@ void main() {
     expect(store.isSavingLanguage, isFalse);
   });
 
-  test('a failed read leaves device locale resolution enabled', () async {
+  test('a failed load reports the error to the startup caller', () async {
     final backend = _ControlledPreferences();
     SharedPreferencesAsyncPlatform.instance = backend;
     final store = createStore();
 
     final load = store.load();
+    final failure = expectLater(load, throwsStateError);
     backend.read.completeError(StateError('Read rejected'));
-    await load;
+    await failure;
 
     expect(store.locale, isNull);
   });

@@ -17,12 +17,7 @@ class AppearanceStore extends ChangeNotifier {
   bool get isSavingLanguage => _isSavingLanguage;
 
   Future<void> load() async {
-    final String? languageCode;
-    try {
-      languageCode = await _preferences.readLanguageCode();
-    } catch (_) {
-      return;
-    }
+    final languageCode = await _preferences.readLanguageCode();
     if (_disposed || languageCode == null) return;
     final locale = Locale(languageCode);
     if (!_supportedLocales.contains(locale) || locale == _locale) return;

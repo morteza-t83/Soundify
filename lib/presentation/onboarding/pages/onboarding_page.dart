@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../application/appearance/stores/appearance_store.dart';
 import '../../appearance/widgets/language_selector.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/slide_progress.dart';
@@ -52,7 +54,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _complete() async {
-    if (_saving) return;
+    if (_saving || context.read<AppearanceStore>().isSavingLanguage) return;
     setState(() {
       _saving = true;
       _saveFailed = false;
@@ -69,6 +71,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
+    final isSavingLanguage = context.select(
+      (AppearanceStore store) => store.isSavingLanguage,
+    );
+    final canComplete = !_saving && !isSavingLanguage;
+    final canAdvance = !_saving && (_hasNextSlide || !isSavingLanguage);
 
     return Scaffold(
       body: SafeArea(
@@ -85,7 +92,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         const LanguageSelector(),
                         const Spacer(),
                         TextButton(
-                          onPressed: _saving ? null : _complete,
+                          onPressed: canComplete ? _complete : null,
                           child: Text(localizations.skip),
                         ),
                       ],
@@ -112,7 +119,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
-                        onPressed: _saving ? null : _continue,
+                        onPressed: canAdvance ? _continue : null,
                         child: Text(
                           _hasNextSlide
                               ? localizations.next

@@ -18,8 +18,6 @@ void main() {
 
     await service.complete();
 
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.reload();
     final restartedService = OnboardingService(OnboardingPreferences());
     expect(await restartedService.isComplete(), isTrue);
   });
@@ -32,13 +30,10 @@ void main() {
       final service = OnboardingService(OnboardingPreferences());
 
       await expectLater(service.complete(), throwsStateError);
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.reload();
       expect(await service.isComplete(), isFalse);
 
       backend.rejectWrites = false;
       await service.complete();
-      await preferences.reload();
       expect(await service.isComplete(), isTrue);
     },
   );

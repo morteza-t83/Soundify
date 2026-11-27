@@ -5,6 +5,7 @@ class OnboardingPreferences {
 
   Future<bool> isComplete() async {
     final preferences = await SharedPreferences.getInstance();
+    await preferences.reload();
     return preferences.getBool(_completedKey) ?? false;
   }
 

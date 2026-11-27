@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../application/appearance/stores/appearance_store.dart';
-import '../presentation/appearance/widgets/language_selector.dart';
 import '../presentation/l10n/app_localizations.dart';
 import '../presentation/onboarding/pages/onboarding_page.dart';
 import '../presentation/onboarding/pages/splash_page.dart';
@@ -55,6 +54,13 @@ class _SoundifyAppState extends State<SoundifyApp> {
         builder: (context, locale, home) => MaterialApp(
           title: 'Soundify',
           locale: locale,
+          localeResolutionCallback: (deviceLocale, supportedLocales) {
+            return supportedLocales.firstWhere(
+              (supported) =>
+                  supported.languageCode == deviceLocale?.languageCode,
+              orElse: () => const Locale('en'),
+            );
+          },
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: ThemeData(
@@ -69,42 +75,16 @@ class _SoundifyAppState extends State<SoundifyApp> {
               return const SplashPage();
             }
             if (snapshot.hasError) {
-              final localizations = AppLocalizations.of(context)!;
-              return Scaffold(
-                body: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(localizations.startupPreferencesError),
-                      TextButton(
-                        onPressed: () => setState(
-                          () => _onboardingComplete = _loadStartupPreferences(),
-                        ),
-                        child: Text(localizations.retry),
-                      ),
-                    ],
-                  ),
+              return SplashPage(
+                onRetry: () => setState(
+                  () => _onboardingComplete = _loadStartupPreferences(),
                 ),
               );
             }
             if (snapshot.data != true) {
               return OnboardingPage(onComplete: _completeOnboarding);
             }
-            return Scaffold(
-              body: const SafeArea(
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.topStart,
-                      child: LanguageSelector(),
-                    ),
-                    Spacer(),
-                    Center(child: Text('Soundify')),
-                    Spacer(),
-                  ],
-                ),
-              ),
-            );
+            return const Scaffold(body: Center(child: Text('Soundify')));
           },
         ),
       ),
