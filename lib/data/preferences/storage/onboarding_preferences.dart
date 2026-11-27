@@ -10,6 +10,8 @@ class OnboardingPreferences {
 
   Future<void> markComplete() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(_completedKey, true);
+    if (!await preferences.setBool(_completedKey, true)) {
+      throw StateError('Could not save onboarding completion');
+    }
   }
 }

@@ -21,7 +21,7 @@ This English specification is the single source of truth for the app. [`spec.fa.
 
 ## 2. Onboarding, authentication, and security
 
-- Show a splash screen with the app logo at startup. Show the welcome slide sequence only on the first launch after installation and persist onboarding completion so it does not reappear.
+- Show a splash screen with the app logo at startup. On a fresh install, show welcome slides with a language selector for the options in §5. Persist completion or skipping for the current installation so the slides do not reappear.
 - Provide registration and sign-in forms with input validation. Both require a valid email address and a password. Registration also requires a username and a password of at least eight characters.
 - Registration creates an unverified account and sends a six-digit email verification code. The account can sign in only after verification. Keep the verification flow in memory. After a full app close, reopen verification only if password sign-in returns `account_not_verified`, using the email from that attempt. Let the user enter an existing code or request a new one manually; opening the screen does not send another code.
 - Password recovery has two steps: request a code by email, then submit the six-digit code and a new password of at least eight characters. After a successful reset, the user signs in with the new password.

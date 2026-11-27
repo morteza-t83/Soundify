@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../application/appearance/stores/appearance_store.dart';
 import '../presentation/appearance/widgets/language_selector.dart';
 import '../presentation/l10n/app_localizations.dart';
 import '../presentation/onboarding/pages/onboarding_page.dart';
@@ -21,13 +24,20 @@ class _SoundifyAppState extends State<SoundifyApp> {
   @override
   void initState() {
     super.initState();
-    _onboardingComplete = widget.dependencies.onboardingService.isComplete();
-    widget.dependencies.appearanceStore.load();
+    _onboardingComplete = _loadStartupPreferences();
+  }
+
+  Future<bool> _loadStartupPreferences() async {
+    final dependencies = widget.dependencies;
+    await dependencies.appearanceStore.load();
+    return dependencies.onboardingService.isComplete();
   }
 
   Future<void> _completeOnboarding() async {
     await widget.dependencies.onboardingService.complete();
-    if (mounted) setState(() => _onboardingComplete = Future.value(true));
+    if (mounted) {
+      setState(() => _onboardingComplete = SynchronousFuture(true));
+    }
   }
 
   @override
@@ -38,18 +48,21 @@ class _SoundifyAppState extends State<SoundifyApp> {
 
   @override
   Widget build(BuildContext context) {
-    final appearanceStore = widget.dependencies.appearanceStore;
-    return ListenableBuilder(
-      listenable: appearanceStore,
-      builder: (context, _) => MaterialApp(
-        title: 'Soundify',
-        locale: appearanceStore.locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+    return ChangeNotifierProvider.value(
+      value: widget.dependencies.appearanceStore,
+      child: Selector<AppearanceStore, Locale?>(
+        selector: (_, store) => store.locale,
+        builder: (context, locale, home) => MaterialApp(
+          title: 'Soundify',
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+          ),
+          home: home,
         ),
-        home: FutureBuilder<bool>(
+        child: FutureBuilder<bool>(
           future: _onboardingComplete,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
@@ -65,10 +78,7 @@ class _SoundifyAppState extends State<SoundifyApp> {
                       Text(localizations.startupPreferencesError),
                       TextButton(
                         onPressed: () => setState(
-                          () => _onboardingComplete = widget
-                              .dependencies
-                              .onboardingService
-                              .isComplete(),
+                          () => _onboardingComplete = _loadStartupPreferences(),
                         ),
                         child: Text(localizations.retry),
                       ),
@@ -78,22 +88,19 @@ class _SoundifyAppState extends State<SoundifyApp> {
               );
             }
             if (snapshot.data != true) {
-              return OnboardingPage(
-                onComplete: _completeOnboarding,
-                appearanceStore: appearanceStore,
-              );
+              return OnboardingPage(onComplete: _completeOnboarding);
             }
             return Scaffold(
-              body: SafeArea(
+              body: const SafeArea(
                 child: Column(
                   children: [
                     Align(
-                      alignment: Alignment.topLeft,
-                      child: LanguageSelector(appearanceStore: appearanceStore),
+                      alignment: AlignmentDirectional.topStart,
+                      child: LanguageSelector(),
                     ),
-                    const Spacer(),
-                    const Center(child: Text('Soundify')),
-                    const Spacer(),
+                    Spacer(),
+                    Center(child: Text('Soundify')),
+                    Spacer(),
                   ],
                 ),
               ),

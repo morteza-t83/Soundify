@@ -10,22 +10,47 @@ class AppearanceStore extends ChangeNotifier {
   final AppearancePreferences _preferences;
   final List<Locale> _supportedLocales;
   Locale? _locale;
+  bool _isSavingLanguage = false;
+  bool _disposed = false;
 
   Locale? get locale => _locale;
+  bool get isSavingLanguage => _isSavingLanguage;
 
   Future<void> load() async {
-    final languageCode = await _preferences.readLanguageCode();
-    if (languageCode == null) return;
+    final String? languageCode;
+    try {
+      languageCode = await _preferences.readLanguageCode();
+    } catch (_) {
+      return;
+    }
+    if (_disposed || languageCode == null) return;
     final locale = Locale(languageCode);
-    if (!_supportedLocales.contains(locale)) return;
+    if (!_supportedLocales.contains(locale) || locale == _locale) return;
     _locale = locale;
     notifyListeners();
   }
 
   Future<void> setLanguage(Locale locale) async {
-    if (!_supportedLocales.contains(locale) || locale == _locale) return;
-    _locale = locale;
+    if (_disposed ||
+        _isSavingLanguage ||
+        !_supportedLocales.contains(locale) ||
+        locale == _locale) {
+      return;
+    }
+    _isSavingLanguage = true;
     notifyListeners();
-    await _preferences.saveLanguageCode(locale.languageCode);
+    try {
+      await _preferences.saveLanguageCode(locale.languageCode);
+      if (!_disposed) _locale = locale;
+    } finally {
+      _isSavingLanguage = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

@@ -10,16 +10,11 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: const SizedBox(
-                width: 88,
-                height: 88,
-                child: Icon(Icons.graphic_eq, color: Colors.white, size: 52),
-              ),
+            Image.asset(
+              'assets/images/soundify_logo.png',
+              width: 96,
+              height: 96,
+              excludeFromSemantics: true,
             ),
             const SizedBox(height: 20),
             Text(

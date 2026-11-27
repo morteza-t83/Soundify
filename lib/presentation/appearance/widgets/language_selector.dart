@@ -1,21 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../application/appearance/stores/appearance_store.dart';
 import '../../l10n/app_localizations.dart';
 
 class LanguageSelector extends StatelessWidget {
-  const LanguageSelector({super.key, required this.appearanceStore});
-
-  final AppearanceStore appearanceStore;
+  const LanguageSelector({super.key});
 
   static const _nativeNames = {'en': 'English', 'fa': 'فارسی'};
 
+  Future<void> _selectLanguage(BuildContext context, Locale locale) async {
+    final store = context.read<AppearanceStore>();
+    try {
+      await store.setLanguage(locale);
+    } catch (_) {
+      if (!context.mounted) return;
+      final strings = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.languageSaveError)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final saving = context.select(
+      (AppearanceStore store) => store.isSavingLanguage,
+    );
     return PopupMenuButton<Locale>(
+      enabled: !saving,
       tooltip: AppLocalizations.of(context)!.language,
       icon: const Icon(Icons.language),
-      onSelected: appearanceStore.setLanguage,
+      onSelected: (locale) => _selectLanguage(context, locale),
       itemBuilder: (context) {
         final currentLocale = Localizations.localeOf(context);
         return [

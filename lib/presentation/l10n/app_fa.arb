@@ -11,5 +11,7 @@
   "getStarted": "شروع",
   "startupPreferencesError": "بارگذاری تنظیمات آغازین ممکن نشد.",
   "retry": "تلاش دوباره",
-  "language": "زبان"
+  "language": "زبان",
+  "languageSaveError": "زبان ذخیره نشد. دوباره تلاش کن.",
+  "onboardingSaveError": "پیشرفتت ذخیره نشد. دوباره تلاش کن."
 }

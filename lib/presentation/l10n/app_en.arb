@@ -11,5 +11,7 @@
   "getStarted": "Get started",
   "startupPreferencesError": "Could not load startup preferences.",
   "retry": "Retry",
-  "language": "Language"
+  "language": "Language",
+  "languageSaveError": "Could not save the language. Try again.",
+  "onboardingSaveError": "Could not save your progress. Try again."
 }
