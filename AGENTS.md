@@ -32,3 +32,13 @@
 - Skip automatic commits in `/implement` unless explicitly authorized.
 - Do not use the `/implement-spec` integration-branch or automatic Git workflow.
 - Preserve all non-conflicting skill behavior.
+
+## Token Efficiency
+
+- Read only files relevant to the current task.
+- Avoid redundant file reads unless contents have changed or verification is necessary.
+- Prefer targeted searches over broad repository scans.
+- Limit command output to relevant information without hiding errors.
+- Run targeted tests during implementation and the full test suite before completion.
+- Keep progress updates and final reports concise and in English.
+- Never sacrifice correctness, security, or review thoroughness for token efficiency.
