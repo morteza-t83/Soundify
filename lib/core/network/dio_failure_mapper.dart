@@ -42,7 +42,7 @@ RequestFailure mapDioFailure(DioException exception) {
 }
 
 Duration? _delayFromSeconds(Object? seconds) {
-  const maxSeconds = 0x7fffffffffffffff ~/ Duration.microsecondsPerSecond;
+  const maxSeconds = 9223372036854;
   return seconds is int && seconds >= 0 && seconds <= maxSeconds
       ? Duration(seconds: seconds)
       : null;
