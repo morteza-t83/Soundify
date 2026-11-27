@@ -7,6 +7,10 @@
 - Avoid scope expansion and overengineering.
 - Keep reports concise and in English.
 
+## Code style
+
+- Use clear names and self-explanatory code. Do not add comments or documentation comments to source code or tests, except when required by tooling or licensing.
+
 ## Git workflow
 
 - Create a branch from the latest `master` for each ticket, named `<type>/<ticket-id>-<short-description>`.
