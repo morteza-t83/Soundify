@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -10,6 +9,7 @@ import 'package:soundify/core/network/dio_client.dart';
 void main() {
   final authenticated = Options(extra: {AuthInterceptor.requiresAuthKey: true});
   final post = Options(method: 'POST');
+  final now = DateTime.utc(2026, 11, 27, 12);
   late DioClient client;
   late _ApiAdapter adapter;
   String? accessToken;
@@ -17,7 +17,11 @@ void main() {
   setUp(() {
     accessToken = 'session-token';
     adapter = _ApiAdapter();
-    client = DioClient(readAccessToken: () => accessToken, adapter: adapter);
+    client = DioClient(
+      readAccessToken: () => accessToken,
+      adapter: adapter,
+      now: () => now,
+    );
   });
 
   tearDown(() => client.close());
@@ -137,37 +141,40 @@ void main() {
     },
   );
 
-  test('parses an HTTP-date Retry-After header', () async {
-    final retryAt = DateTime.now().toUtc().add(const Duration(minutes: 10));
-    final retryHeader = HttpDate.format(retryAt);
-    adapter.respond = (_) => ResponseBody.fromString(
-      '',
-      429,
-      headers: {
-        'retry-after': [retryHeader],
-      },
-    );
+  for (final retryHeader in [
+    'Fri, 27 Nov 2026 12:10:00 GMT',
+    'Friday, 27-Nov-26 12:10:00 GMT',
+    'Fri Nov 27 12:10:00 2026',
+  ]) {
+    test('parses HTTP-date Retry-After $retryHeader', () async {
+      adapter.respond = (_) => ResponseBody.fromString(
+        '',
+        429,
+        headers: {
+          'retry-after': [retryHeader],
+        },
+      );
 
-    final deadline = HttpDate.parse(retryHeader);
-    final maximumDelay = deadline.difference(DateTime.now());
-    await expectLater(
-      client.request<void>('/auth/login', options: post),
-      throwsA(
-        isA<RequestFailure>().having(
-          (failure) => failure.retryAfter,
-          'retry delay',
-          allOf(
-            lessThanOrEqualTo(maximumDelay),
-            predicate<Duration>(
-              (delay) => delay >= deadline.difference(DateTime.now()),
-            ),
+      await expectLater(
+        client.request<void>('/auth/login', options: post),
+        throwsA(
+          isA<RequestFailure>().having(
+            (failure) => failure.retryAfter,
+            'retry delay',
+            const Duration(minutes: 10),
           ),
         ),
-      ),
-    );
-  });
+      );
+    });
+  }
 
-  for (final retryHeader in ['-1', 'invalid', '0xff', '9223372036854775807']) {
+  for (final retryHeader in [
+    '-1',
+    'invalid',
+    '0xff',
+    '9223372036854775807',
+    'Wed, 31 Feb 2027 12:00:00 GMT',
+  ]) {
     test(
       'uses the body retry delay when Retry-After is $retryHeader',
       () async {
@@ -208,6 +215,39 @@ void main() {
           'kind',
           RequestFailureKind.timeout,
         ),
+      ),
+    );
+  });
+
+  test('preserves response metadata when reading the body times out', () async {
+    adapter.respond = (options) => ResponseBody(
+      Stream<Uint8List>.error(
+        DioException.receiveTimeout(
+          timeout: options.receiveTimeout!,
+          requestOptions: options,
+        ),
+      ),
+      429,
+      headers: {
+        'retry-after': ['45'],
+      },
+    );
+
+    await expectLater(
+      client.request<void>('/auth/login', options: post),
+      throwsA(
+        isA<RequestFailure>()
+            .having(
+              (failure) => failure.kind,
+              'kind',
+              RequestFailureKind.timeout,
+            )
+            .having((failure) => failure.statusCode, 'status', 429)
+            .having(
+              (failure) => failure.retryAfter,
+              'retry delay',
+              const Duration(seconds: 45),
+            ),
       ),
     );
   });

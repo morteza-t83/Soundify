@@ -7,11 +7,13 @@ import 'auth_interceptor.dart';
 
 const soundifyApiBaseUrl = 'https://soundify.easyfound.ir/api/v1';
 final _retryDelaySecondsPattern = RegExp(r'^[0-9]+$');
+final _httpDateFieldsSeparator = RegExp(r'[ ,:-]+');
 
 class DioClient {
   DioClient({
     required String? Function() readAccessToken,
     HttpClientAdapter? adapter,
+    this._now = DateTime.now,
   }) : _dio = Dio(
          BaseOptions(
            baseUrl: soundifyApiBaseUrl,
@@ -34,6 +36,7 @@ class DioClient {
   }
 
   final Dio _dio;
+  final DateTime Function() _now;
 
   Future<Response<T>> request<T>(
     String path, {
@@ -49,7 +52,7 @@ class DioClient {
         options: options,
       );
     } on DioException catch (exception, stackTrace) {
-      Error.throwWithStackTrace(_toRequestFailure(exception), stackTrace);
+      Error.throwWithStackTrace(_toRequestFailure(exception, _now), stackTrace);
     }
   }
 
@@ -64,15 +67,25 @@ class _ApiResponseTransformer extends BackgroundTransformer {
   ) async {
     try {
       return await super.transformResponse(options, responseBody);
-    } on FormatException catch (error, stackTrace) {
+    } catch (error, stackTrace) {
+      if (error is! DioException && error is! FormatException) {
+        rethrow;
+      }
       final statusCode = responseBody.statusCode;
+      final response = Response<void>(
+        requestOptions: options,
+        statusCode: statusCode,
+        headers: Headers.fromMap(responseBody.headers),
+      );
+      if (error is DioException) {
+        if (error.response != null) {
+          rethrow;
+        }
+        throw error.copyWith(response: response);
+      }
       throw DioException(
         requestOptions: options,
-        response: Response<void>(
-          requestOptions: options,
-          statusCode: statusCode,
-          headers: Headers.fromMap(responseBody.headers),
-        ),
+        response: response,
         type: options.validateStatus(statusCode)
             ? DioExceptionType.unknown
             : DioExceptionType.badResponse,
@@ -83,7 +96,10 @@ class _ApiResponseTransformer extends BackgroundTransformer {
   }
 }
 
-RequestFailure _toRequestFailure(DioException exception) {
+RequestFailure _toRequestFailure(
+  DioException exception,
+  DateTime Function() now,
+) {
   final response = exception.response;
   final body = response?.data;
   final error = body is Map ? body['error'] : null;
@@ -111,11 +127,12 @@ RequestFailure _toRequestFailure(DioException exception) {
     code: code is String ? code : null,
     message: message is String ? message : null,
     retryAfter:
-        _parseRetryAfter(retryHeader) ?? _delayFromSeconds(bodyRetrySeconds),
+        _parseRetryAfter(retryHeader, now) ??
+        _delayFromSeconds(bodyRetrySeconds),
   );
 }
 
-Duration? _parseRetryAfter(String? header) {
+Duration? _parseRetryAfter(String? header, DateTime Function() now) {
   if (header == null) {
     return null;
   }
@@ -125,7 +142,27 @@ Duration? _parseRetryAfter(String? header) {
   }
 
   try {
-    final delay = HttpDate.parse(value).difference(DateTime.now());
+    var date = HttpDate.parse(value);
+    final fields = value.split(_httpDateFieldsSeparator);
+    final hasWeekdayComma = value.contains(',');
+    final dayField = fields[hasWeekdayComma ? 1 : 2];
+    final hourIndex = hasWeekdayComma ? 4 : 3;
+    final currentTime = now().toUtc();
+    if (value.contains('-') && fields[3].length == 2) {
+      final cutoff = currentTime.copyWith(year: currentTime.year + 50);
+      final cutoffCentury = cutoff.year ~/ 100 * 100;
+      date = date.copyWith(year: cutoffCentury + date.year);
+      if (date.isAfter(cutoff)) {
+        date = date.copyWith(year: date.year - 100);
+      }
+    }
+    if (date.day != int.parse(dayField) ||
+        date.hour != int.parse(fields[hourIndex]) ||
+        date.minute != int.parse(fields[hourIndex + 1]) ||
+        date.second != int.parse(fields[hourIndex + 2])) {
+      return null;
+    }
+    final delay = date.difference(currentTime);
     return delay.isNegative ? Duration.zero : delay;
   } on HttpException {
     return null;
