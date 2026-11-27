@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../application/appearance/stores/appearance_store.dart';
 import '../../appearance/widgets/language_selector.dart';
 import '../../l10n/app_localizations.dart';
+import '../view_models/onboarding_view_model.dart';
 import '../widgets/slide_progress.dart';
 import '../widgets/welcome_slide.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key, required this.onComplete});
-
-  final Future<void> Function() onComplete;
+  const OnboardingPage({super.key});
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -36,46 +34,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
   ];
 
   int _index = 0;
-  bool _saving = false;
-  bool _saveFailed = false;
 
   bool get _hasNextSlide => _index + 1 < _slides.length;
 
-  Future<void> _continue() async {
-    if (_saving) return;
-    if (_hasNextSlide) {
-      setState(() {
-        _index++;
-        _saveFailed = false;
-      });
-      return;
-    }
-    await _complete();
-  }
-
-  Future<void> _complete() async {
-    if (_saving || context.read<AppearanceStore>().isSavingLanguage) return;
-    setState(() {
-      _saving = true;
-      _saveFailed = false;
-    });
-    try {
-      await widget.onComplete();
-    } catch (_) {
-      if (mounted) setState(() => _saveFailed = true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  void _nextSlide() {
+    final viewModel = context.read<OnboardingViewModel>();
+    if (viewModel.isSaving || !_hasNextSlide) return;
+    setState(() => _index++);
+    viewModel.clearSaveError();
   }
 
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
-    final isSavingLanguage = context.select(
-      (AppearanceStore store) => store.isSavingLanguage,
-    );
-    final canComplete = !_saving && !isSavingLanguage;
-    final canAdvance = !_saving && (_hasNextSlide || !isSavingLanguage);
+    final viewModel = context.watch<OnboardingViewModel>();
+    final complete = viewModel.canComplete ? viewModel.complete : null;
 
     return Scaffold(
       body: SafeArea(
@@ -89,10 +62,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   children: [
                     Row(
                       children: [
-                        LanguageSelector(enabled: !_saving),
+                        LanguageSelector(enabled: !viewModel.isSaving),
                         const Spacer(),
                         TextButton(
-                          onPressed: canComplete ? _complete : null,
+                          onPressed: complete,
                           child: Text(localizations.skip),
                         ),
                       ],
@@ -102,7 +75,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     const Spacer(),
                     SlideProgress(count: _slides.length, activeIndex: _index),
                     const SizedBox(height: 24),
-                    if (_saveFailed)
+                    if (viewModel.saveFailed)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Semantics(
@@ -119,7 +92,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
-                        onPressed: canAdvance ? _continue : null,
+                        onPressed: _hasNextSlide
+                            ? (viewModel.isSaving ? null : _nextSlide)
+                            : complete,
                         child: Text(
                           _hasNextSlide
                               ? localizations.next

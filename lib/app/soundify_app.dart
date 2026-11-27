@@ -6,6 +6,7 @@ import '../application/appearance/stores/appearance_store.dart';
 import '../presentation/l10n/app_localizations.dart';
 import '../presentation/onboarding/pages/onboarding_page.dart';
 import '../presentation/onboarding/pages/splash_page.dart';
+import '../presentation/onboarding/view_models/onboarding_view_model.dart';
 import 'app_dependencies.dart';
 
 class SoundifyApp extends StatefulWidget {
@@ -86,7 +87,13 @@ class _SoundifyAppState extends State<SoundifyApp> {
               );
             }
             if (snapshot.data != true) {
-              return OnboardingPage(onComplete: _completeOnboarding);
+              return ChangeNotifierProvider(
+                create: (_) => OnboardingViewModel(
+                  widget.dependencies.appearanceStore,
+                  _completeOnboarding,
+                ),
+                child: const OnboardingPage(),
+              );
             }
             return const Scaffold(body: Center(child: Text('Soundify')));
           },

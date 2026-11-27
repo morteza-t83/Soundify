@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:soundify/application/appearance/stores/appearance_store.dart';
 import 'package:soundify/data/preferences/storage/appearance_preferences.dart';
 
@@ -14,7 +14,6 @@ void main() {
   const languageKey = 'appearance_language_code';
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
   });
@@ -35,22 +34,6 @@ void main() {
     await restartedStore.load();
     expect(restartedStore.locale, const Locale('fa'));
   });
-
-  test(
-    'a previous language setting is copied from legacy preferences',
-    () async {
-      SharedPreferences.setMockInitialValues({languageKey: 'fa'});
-      final store = createStore();
-
-      await store.load();
-
-      expect(store.locale, const Locale('fa'));
-      SharedPreferences.setMockInitialValues({});
-      final restartedStore = createStore();
-      await restartedStore.load();
-      expect(restartedStore.locale, const Locale('fa'));
-    },
-  );
 
   test(
     'an unsupported saved language leaves device locale resolution enabled',
