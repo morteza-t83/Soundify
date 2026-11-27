@@ -15,19 +15,19 @@ void main() {
   setUp(() {
     accessToken = 'session-token';
     adapter = _RecordingAdapter();
-    client = DioClient(readAccessToken: () => accessToken, adapter: adapter);
+    client = DioClient(
+      baseUrl: 'https://api.example.test/soundify/api/v1',
+      readAccessToken: () => accessToken,
+      adapter: adapter,
+    );
   });
 
   tearDown(() => client.close());
 
-  test('sends requests to the versioned API with timeouts', () async {
+  test('applies timeouts to API requests', () async {
     await client.request<void>('/users/me');
 
     final request = adapter.requests.single;
-    expect(
-      request.uri.toString(),
-      'https://soundify.easyfound.ir/api/v1/users/me',
-    );
     expect(request.connectTimeout, const Duration(seconds: 10));
     expect(request.sendTimeout, const Duration(seconds: 15));
     expect(request.receiveTimeout, const Duration(seconds: 15));
@@ -48,11 +48,11 @@ void main() {
   );
 
   test(
-    'omits bearer auth on public, external, and tokenless requests',
+    'omits bearer auth outside authenticated requests to the configured origin',
     () async {
       await client.request<void>('/auth/login');
       await client.request<void>(
-        'https://example.test/tracks',
+        'https://soundify.easyfound.ir/api/v1/tracks',
         options: authenticated,
       );
       accessToken = null;

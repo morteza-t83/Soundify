@@ -4,15 +4,14 @@ import 'api_response_transformer.dart';
 import 'auth_interceptor.dart';
 import 'dio_failure_mapper.dart';
 
-const soundifyApiBaseUrl = 'https://soundify.easyfound.ir/api/v1';
-
 class DioClient {
   DioClient({
+    required String baseUrl,
     required String? Function() readAccessToken,
     HttpClientAdapter? adapter,
   }) : _dio = Dio(
          BaseOptions(
-           baseUrl: soundifyApiBaseUrl,
+           baseUrl: baseUrl,
            connectTimeout: const Duration(seconds: 10),
            sendTimeout: const Duration(seconds: 15),
            receiveTimeout: const Duration(seconds: 15),
@@ -25,7 +24,7 @@ class DioClient {
     _dio.transformer = ApiResponseTransformer();
     _dio.interceptors.add(
       AuthInterceptor(
-        apiUri: Uri.parse(soundifyApiBaseUrl),
+        apiUri: Uri.parse(baseUrl),
         readAccessToken: readAccessToken,
       ),
     );
