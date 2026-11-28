@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/request_failure.dart';
+import '../../../core/models/device_security_status.dart';
 import '../../../core/models/token_pair.dart';
 import '../../../data/auth/repositories/auth_repository.dart';
 import '../../../data/auth/storage/secure_token_storage.dart';
+import '../services/device_security_service.dart';
 
 enum PasswordSignInResult {
   signedIn,
+  cancelled,
   invalidCredentials,
   accountNotVerified,
   accountDisabled,
@@ -15,10 +18,11 @@ enum PasswordSignInResult {
 }
 
 class SessionStore extends ChangeNotifier {
-  SessionStore(this._authRepository, this._tokenStorage);
+  SessionStore(this._authRepository, this._tokenStorage, this._deviceSecurity);
 
   final AuthRepository _authRepository;
   final SecureTokenStorage _tokenStorage;
+  final DeviceSecurityService _deviceSecurity;
   TokenPair? _tokens;
   bool _signingIn = false;
   bool _disposed = false;
@@ -29,19 +33,39 @@ class SessionStore extends ChangeNotifier {
   Future<PasswordSignInResult> signIn({
     required String email,
     required String password,
+    required bool Function() isAttemptActive,
+    required Future<bool> Function(DeviceSecurityStatus) confirmDeviceWarning,
+    void Function(DeviceSecurityStatus)? onDeviceStatus,
   }) async {
-    if (_disposed || _signingIn || isSignedIn) {
+    bool attemptIsActive() => !_disposed && isAttemptActive();
+
+    if (!attemptIsActive() || _signingIn || isSignedIn) {
       return PasswordSignInResult.failed;
     }
     _signingIn = true;
     try {
+      final canProceed = await _deviceSecurity.canProceedWithSignIn(
+        isAttemptActive: attemptIsActive,
+        confirmWarning: confirmDeviceWarning,
+        onStatus: onDeviceStatus,
+      );
+      if (_disposed) return PasswordSignInResult.failed;
+      if (!canProceed || !attemptIsActive()) {
+        return PasswordSignInResult.cancelled;
+      }
+
       final tokens = await _authRepository.signIn(
         email: email,
         password: password,
       );
+      if (!attemptIsActive()) return PasswordSignInResult.cancelled;
+      try {
+        await _tokenStorage.save(tokens);
+      } finally {
+        if (!attemptIsActive()) await _tokenStorage.clear();
+      }
       if (_disposed) return PasswordSignInResult.failed;
-      await _tokenStorage.save(tokens);
-      if (_disposed) return PasswordSignInResult.failed;
+      if (!attemptIsActive()) return PasswordSignInResult.cancelled;
       _tokens = tokens;
       notifyListeners();
       return PasswordSignInResult.signedIn;

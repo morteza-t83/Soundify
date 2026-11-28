@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../application/appearance/stores/appearance_store.dart';
+import '../../application/auth/services/device_security_service.dart';
+import '../../application/auth/stores/session_store.dart';
 import '../../application/onboarding/services/onboarding_service.dart';
 import '../../presentation/auth/pages/sign_in_page.dart';
+import '../../presentation/auth/view_models/sign_in_view_model.dart';
 import '../../presentation/catalog/pages/home_page.dart';
 import '../../presentation/onboarding/pages/onboarding_page.dart';
 import '../../presentation/onboarding/pages/splash_page.dart';
@@ -53,8 +56,15 @@ class AppRouter {
           child: const OnboardingPage(),
         );
       case _signIn:
-        builder = (context) =>
-            SignInPage(onSignedIn: () => _replaceCurrentRoute(context, _home));
+        builder = (context) => ChangeNotifierProvider(
+          create: (context) => SignInViewModel(
+            context.read<SessionStore>(),
+            context.read<DeviceSecurityService>(),
+          ),
+          child: SignInPage(
+            onSignedIn: () => _replaceCurrentRoute(context, _home),
+          ),
+        );
       case _home:
         builder = (_) => const HomePage();
       default:

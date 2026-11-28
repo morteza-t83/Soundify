@@ -11,6 +11,8 @@ class SecureTokenStorage {
 
   final FlutterSecureStorage _storage;
 
+  Future<void> clear() => _storage.delete(key: _tokenPairKey);
+
   Future<void> save(TokenPair tokens) => _storage.write(
     key: _tokenPairKey,
     value: jsonEncode({

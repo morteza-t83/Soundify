@@ -35,6 +35,7 @@ class _SoundifyAppState extends State<SoundifyApp> {
       providers: [
         ChangeNotifierProvider.value(value: dependencies.appearanceStore),
         ChangeNotifierProvider.value(value: dependencies.sessionStore),
+        Provider.value(value: dependencies.deviceSecurityService),
       ],
       child: Selector<AppearanceStore, Locale?>(
         selector: (_, store) => store.locale,

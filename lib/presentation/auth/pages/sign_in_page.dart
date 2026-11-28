@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../application/auth/stores/session_store.dart';
+import '../../../core/models/device_security_status.dart';
 import '../../appearance/widgets/language_selector.dart';
 import '../../l10n/app_localizations.dart';
+import '../dialogs/device_security_warning_dialog.dart';
 import '../validation/sign_in_email.dart';
+import '../view_models/sign_in_view_model.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, required this.onSignedIn});
@@ -20,30 +23,34 @@ class _SignInPageState extends State<SignInPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscurePassword = true;
-  bool _isSubmitting = false;
-  PasswordSignInResult? _failure;
+
+  Future<bool> _confirmDeviceWarning(DeviceSecurityStatus status) async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
+    final proceed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => DeviceSecurityWarningDialog(status: status),
+    );
+    return mounted && proceed == true;
+  }
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
-    setState(() => _failure = null);
-    if (!_formKey.currentState!.validate()) return;
-    FocusScope.of(context).unfocus();
-    setState(() => _isSubmitting = true);
-
-    final result = await context.read<SessionStore>().signIn(
-      email: _email.text,
-      password: _password.text,
-    );
-    if (!mounted) return;
-    if (result == PasswordSignInResult.signedIn) {
-      _password.clear();
-      widget.onSignedIn();
+    final viewModel = context.read<SignInViewModel>();
+    if (viewModel.isSubmitting) return;
+    if (!_formKey.currentState!.validate()) {
+      viewModel.clearFailure();
       return;
     }
-    setState(() {
-      _isSubmitting = false;
-      _failure = result;
-    });
+    FocusScope.of(context).unfocus();
+
+    final signedIn = await viewModel.signIn(
+      email: _email.text,
+      password: _password.text,
+      confirmDeviceWarning: _confirmDeviceWarning,
+    );
+    if (!mounted || !signedIn) return;
+    _password.clear();
+    widget.onSignedIn();
   }
 
   @override
@@ -56,7 +63,9 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final errorMessage = switch (_failure) {
+    final viewModel = context.watch<SignInViewModel>();
+    final isSubmitting = viewModel.isSubmitting;
+    final errorMessage = switch (viewModel.failure) {
       PasswordSignInResult.invalidCredentials => strings.invalidCredentials,
       PasswordSignInResult.accountNotVerified => strings.accountNotVerified,
       PasswordSignInResult.accountDisabled => strings.accountDisabled,
@@ -64,11 +73,18 @@ class _SignInPageState extends State<SignInPage> {
       PasswordSignInResult.failed => strings.signInError,
       _ => null,
     };
+    final deviceStatus = viewModel.deviceStatus;
+    final deviceStatusMessage =
+        deviceStatus == null || deviceStatus.hasDetectedRisk
+        ? null
+        : deviceStatus == DeviceSecurityStatus.unavailable
+        ? strings.deviceSecurityUnavailable
+        : strings.deviceNoIssuesDetected;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.signIn),
-        actions: [LanguageSelector(enabled: !_isSubmitting)],
+        actions: [LanguageSelector(enabled: !isSubmitting)],
       ),
       body: SafeArea(
         child: ListView(
@@ -88,7 +104,7 @@ class _SignInPageState extends State<SignInPage> {
                     textAlign: TextAlign.start,
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
-                    enabled: !_isSubmitting,
+                    enabled: !isSubmitting,
                     validator: (value) => isValidSignInEmail(value ?? '')
                         ? null
                         : strings.invalidEmail,
@@ -107,7 +123,7 @@ class _SignInPageState extends State<SignInPage> {
                               ? Icons.visibility
                               : Icons.visibility_off,
                         ),
-                        onPressed: _isSubmitting
+                        onPressed: isSubmitting
                             ? null
                             : () => setState(
                                 () => _obscurePassword = !_obscurePassword,
@@ -120,7 +136,7 @@ class _SignInPageState extends State<SignInPage> {
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
                     enableSuggestions: false,
-                    enabled: !_isSubmitting,
+                    enabled: !isSubmitting,
                     onFieldSubmitted: (_) => _submit(),
                     validator: (value) =>
                         (value ?? '').isEmpty ? strings.passwordRequired : null,
@@ -140,11 +156,15 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                     ),
                   FilledButton(
-                    onPressed: _isSubmitting ? null : _submit,
+                    onPressed: isSubmitting ? null : _submit,
                     child: Text(
-                      _isSubmitting ? strings.signingIn : strings.signIn,
+                      isSubmitting ? strings.signingIn : strings.signIn,
                     ),
                   ),
+                  if (deviceStatusMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Text(deviceStatusMessage),
+                  ],
                 ],
               ),
             ),
