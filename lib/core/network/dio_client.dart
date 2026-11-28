@@ -13,7 +13,7 @@ class DioClient {
     HttpClientAdapter? adapter,
   }) : _dio = Dio(
          BaseOptions(
-           baseUrl: baseUrl,
+           baseUrl: baseUrl.endsWith('/') ? baseUrl : '$baseUrl/',
            connectTimeout: const Duration(seconds: 10),
            sendTimeout: const Duration(seconds: 15),
            receiveTimeout: const Duration(seconds: 15),
@@ -30,7 +30,7 @@ class DioClient {
         readAccessToken: readAccessToken,
         refreshAccessToken: refreshAccessToken,
         readSessionVersion: readSessionVersion,
-        replay: _dio.fetch<Object?>,
+        replay: _dio.fetch<dynamic>,
       ),
     );
   }

@@ -37,17 +37,22 @@ void main() {
       expect(refresh.options.uri.path, '/api/v1/auth/token/refresh');
       expect(refresh.options.data, {'refresh': 'refresh'});
       expect(refresh.options.headers['authorization'], isNull);
-      refresh.respond(200, {'access': 'rotated', 'refresh': 'rotated-refresh'});
+      fixture.completeRefresh();
       await fixture.adapter.waitForCount(6);
-      for (final replay in fixture.adapter.requests.skip(4)) {
+      for (final path in ['/tracks', '/users/me']) {
+        final requests = fixture.adapter.requests.where(
+          (request) => request.options.uri.path == '/api/v1$path',
+        );
+        expect(requests, hasLength(2));
+        final replay = requests.last;
         expect(replay.options.headers['authorization'], 'Bearer rotated');
+        expect(replay.options.data, path == '/tracks' ? {'value': 1} : null);
         replay.respond(200);
       }
       await Future.wait([first, second]);
       expect(fixture.storage.saved?.accessToken, 'rotated');
       expect(fixture.storage.saved?.refreshToken, 'rotated-refresh');
       expect(fixture.storage.saves, 2);
-      expect(fixture.adapter.requests[4].options.data, {'value': 1});
       expect(fixture.refreshRequests, hasLength(1));
       expect(fixture.adapter.requests, hasLength(6));
     },
@@ -59,10 +64,7 @@ void main() {
     await fixture.adapter.waitForCount(3);
     fixture.adapter.requests[1].respond(401);
     await fixture.adapter.waitForCount(4);
-    fixture.adapter.requests[3].respond(200, {
-      'access': 'rotated',
-      'refresh': 'rotated-refresh',
-    });
+    fixture.completeRefresh();
     await fixture.adapter.waitForCount(5);
     fixture.adapter.requests[4].respond(200);
     await first;
@@ -85,10 +87,7 @@ void main() {
       await fixture.adapter.waitForCount(2);
       fixture.adapter.requests[1].respond(401);
       await fixture.adapter.waitForCount(3);
-      fixture.adapter.requests[2].respond(200, {
-        'access': 'rotated',
-        'refresh': 'rotated-refresh',
-      });
+      fixture.completeRefresh();
       await fixture.adapter.waitForCount(4);
       fixture.adapter.requests[3].respond(401);
       await failed;
@@ -162,10 +161,7 @@ void main() {
         await fixture.adapter.waitForCount(5);
         fixture.adapter.requests[4].respond(401);
         await fixture.adapter.waitForCount(6);
-        fixture.adapter.requests[5].respond(200, {
-          'access': 'rotated',
-          'refresh': 'rotated-refresh',
-        });
+        fixture.completeRefresh();
         await fixture.adapter.waitForCount(7);
         fixture.adapter.requests[6].respond(200);
         await retry;
@@ -202,6 +198,41 @@ void main() {
       },
     );
   }
+
+  test(
+    'storage deletion failure preserves refresh rejection metadata',
+    () async {
+      fixture.storage.clearFailure = Exception('Storage unavailable');
+      final request = fixture.request('/tracks');
+      final failed = expectLater(
+        request,
+        throwsA(
+          isA<RequestFailure>()
+              .having((failure) => failure.statusCode, 'status', 403)
+              .having((failure) => failure.code, 'code', 'invalid_refresh')
+              .having(
+                (failure) => failure.retryAfter,
+                'retryAfter',
+                const Duration(seconds: 7),
+              ),
+        ),
+      );
+      await fixture.adapter.waitForCount(2);
+      fixture.adapter.requests[1].respond(401);
+      await fixture.adapter.waitForCount(3);
+      fixture.refreshRequests.single.respond(403, {
+        'error': {
+          'code': 'invalid_refresh',
+          'details': {'retry_after': 7},
+        },
+      });
+
+      await failed;
+      expect(fixture.store.isSignedIn, isFalse);
+      expect(fixture.storage.clears, 1);
+      expect(fixture.adapter.requests, hasLength(3));
+    },
+  );
 
   test(
     'late failures from an invalidated session cannot use a new session',
@@ -267,6 +298,13 @@ class _SessionFixture {
   Iterable<_PendingRequest> get refreshRequests => adapter.requests.where(
     (request) => request.options.uri.path.endsWith('/auth/token/refresh'),
   );
+
+  void completeRefresh() {
+    refreshRequests.last.respond(200, {
+      'access': 'rotated',
+      'refresh': 'rotated-refresh',
+    });
+  }
 
   Future<void> signIn() async {
     expect(
@@ -344,6 +382,7 @@ class _TokenStorage implements SecureTokenStorage {
   TokenPair? saved;
   int saves = 0;
   int clears = 0;
+  Exception? clearFailure;
 
   @override
   Future<void> save(TokenPair tokens) async {
@@ -353,8 +392,9 @@ class _TokenStorage implements SecureTokenStorage {
 
   @override
   Future<void> clear() async {
-    saved = null;
     clears++;
+    if (clearFailure case final failure?) throw failure;
+    saved = null;
   }
 }
 

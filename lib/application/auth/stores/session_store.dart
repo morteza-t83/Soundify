@@ -31,7 +31,7 @@ class SessionStore extends ChangeNotifier {
   int _sessionVersion = 0;
 
   bool get isSignedIn => _tokens != null;
-  String? get accessToken => _tokens?.accessToken;
+  String? get accessToken => _disposed ? null : _tokens?.accessToken;
   int get sessionVersion => _sessionVersion;
 
   Future<PasswordSignInResult> signIn({
@@ -66,7 +66,7 @@ class SessionStore extends ChangeNotifier {
       try {
         await _tokenStorage.save(tokens);
       } finally {
-        if (!attemptIsActive()) await _tokenStorage.clear();
+        if (!_disposed && !isAttemptActive()) await _tokenStorage.clear();
       }
       if (_disposed) return PasswordSignInResult.failed;
       if (!attemptIsActive()) return PasswordSignInResult.cancelled;
@@ -115,7 +115,7 @@ class SessionStore extends ChangeNotifier {
       try {
         await _tokenStorage.save(tokens);
       } finally {
-        if (_disposed || !identical(_tokens, previousTokens)) {
+        if (!identical(_tokens, previousTokens)) {
           await _tokenStorage.clear();
         }
       }
@@ -123,7 +123,7 @@ class SessionStore extends ChangeNotifier {
       _tokens = tokens;
       notifyListeners();
       return tokens.accessToken;
-    } on RequestFailure catch (failure) {
+    } on RequestFailure catch (failure, stackTrace) {
       if ((failure.statusCode == 401 || failure.statusCode == 403) &&
           !_disposed &&
           identical(_tokens, previousTokens)) {
@@ -133,6 +133,8 @@ class SessionStore extends ChangeNotifier {
         notifyListeners();
         try {
           await _tokenStorage.clear();
+        } catch (_) {
+          Error.throwWithStackTrace(failure, stackTrace);
         } finally {
           _invalidating = false;
         }
