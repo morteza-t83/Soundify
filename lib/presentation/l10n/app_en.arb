@@ -27,5 +27,13 @@
   "accountDisabled": "This account is disabled.",
   "signInConnectionError": "Could not connect. Check your connection and try again.",
   "signInError": "Could not sign in. Try again.",
+  "deviceSecurityWarning": "Device security warning",
+  "deviceRootDetected": "Signs of root access were detected. Continue signing in?",
+  "deviceEmulatorDetected": "This device appears to be an emulator. Continue signing in?",
+  "deviceRootAndEmulatorDetected": "This device appears to be an emulator with root access. Continue signing in?",
+  "deviceNoIssuesDetected": "No signs of root access or emulation detected.",
+  "deviceSecurityUnavailable": "Device security status is unavailable.",
+  "cancel": "Cancel",
+  "proceed": "Proceed",
   "home": "Home"
 }

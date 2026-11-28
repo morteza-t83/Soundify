@@ -27,5 +27,13 @@
   "accountDisabled": "این حساب غیرفعال است.",
   "signInConnectionError": "ارتباط برقرار نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
   "signInError": "ورود ممکن نشد. دوباره تلاش کنید.",
+  "deviceSecurityWarning": "هشدار امنیت دستگاه",
+  "deviceRootDetected": "نشانه‌هایی از دسترسی روت شناسایی شد. به ورود ادامه می‌دهید؟",
+  "deviceEmulatorDetected": "به نظر می‌رسد این دستگاه شبیه‌ساز است. به ورود ادامه می‌دهید؟",
+  "deviceRootAndEmulatorDetected": "به نظر می‌رسد این دستگاه شبیه‌سازی با دسترسی روت است. به ورود ادامه می‌دهید؟",
+  "deviceNoIssuesDetected": "نشانه‌ای از دسترسی روت یا شبیه‌ساز بودن دستگاه شناسایی نشد.",
+  "deviceSecurityUnavailable": "وضعیت امنیت دستگاه در دسترس نیست.",
+  "cancel": "انصراف",
+  "proceed": "ادامه",
   "home": "خانه"
 }

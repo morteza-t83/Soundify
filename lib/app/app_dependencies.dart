@@ -1,9 +1,11 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../application/appearance/stores/appearance_store.dart';
+import '../application/auth/services/device_security_service.dart';
 import '../application/auth/stores/session_store.dart';
 import '../application/onboarding/services/onboarding_service.dart';
 import '../core/network/dio_client.dart';
+import '../data/auth/adapters/android_device_security_checker.dart';
 import '../data/auth/repositories/api_auth_repository.dart';
 import '../data/auth/storage/secure_token_storage.dart';
 import '../data/preferences/storage/appearance_preferences.dart';
@@ -24,10 +26,14 @@ class AppDependencies {
     sessionStore = SessionStore(
       ApiAuthRepository(_apiClient),
       const SecureTokenStorage(FlutterSecureStorage()),
+      deviceSecurityService,
     );
   }
 
   final onboardingService = OnboardingService(OnboardingPreferences());
+  final deviceSecurityService = const DeviceSecurityService(
+    AndroidDeviceSecurityChecker(),
+  );
   final appearanceStore = AppearanceStore(
     AppearancePreferences(),
     AppLocalizations.supportedLocales,
