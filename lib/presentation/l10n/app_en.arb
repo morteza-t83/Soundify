@@ -20,7 +20,6 @@
   "password": "Password",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
-  "persianInputNotAllowed": "Persian characters aren’t allowed in your email or password.",
   "invalidEmail": "Enter a valid email address.",
   "passwordRequired": "Enter your password.",
   "invalidCredentials": "The email or password is incorrect.",

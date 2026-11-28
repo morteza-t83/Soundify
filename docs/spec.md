@@ -58,7 +58,7 @@ This English specification is the single source of truth for the app. [`spec.fa.
 
 - Provide splash, first-launch onboarding, sign-in, registration, email verification, password recovery, Home, Search, Library, fullscreen player, and Profile screens.
 - The bottom navigation contains **Home**, **Search**, and **Library**. Open Profile from the top bar. Profile shows account information, security settings, and sign-out. Profile editing is out of scope.
-- Support Persian (RTL) and English (LTR), as well as light and dark themes. By default follow the device's language and appearance, falling back to English for unsupported languages. Provide manual language and theme options and persist the user's choices across launches.
+- Support Persian (RTL) and English (LTR), as well as light and dark themes. By default follow the device's language and appearance, falling back to English for unsupported languages. Provide a language selector during onboarding and on the password sign-in screen, and make language and theme options available in the signed-in app. Persist the user's choices across launches.
 
 ## 6. Acceptance and delivery
 

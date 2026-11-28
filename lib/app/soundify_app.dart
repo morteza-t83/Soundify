@@ -16,7 +16,11 @@ class SoundifyApp extends StatefulWidget {
 }
 
 class _SoundifyAppState extends State<SoundifyApp> {
-  late final _router = AppRouter(widget.dependencies);
+  late final _router = AppRouter(
+    appearanceStore: widget.dependencies.appearanceStore,
+    onboardingService: widget.dependencies.onboardingService,
+    isSignedIn: () => widget.dependencies.sessionStore.isSignedIn,
+  );
 
   @override
   void dispose() {

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../application/auth/stores/session_store.dart';
 import '../../appearance/widgets/language_selector.dart';
 import '../../l10n/app_localizations.dart';
+import '../validation/sign_in_email.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, required this.onSignedIn});
@@ -16,44 +16,12 @@ class SignInPage extends StatefulWidget {
 }
 
 class _SignInPageState extends State<SignInPage> {
-  static const _emailAtom = r"[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+";
-  static const _domainLabel =
-      r'[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?';
-  static final _emailPattern = RegExp(
-    '^$_emailAtom(?:\\.$_emailAtom)*@$_domainLabel(?:\\.$_domainLabel)+\$',
-    unicode: true,
-  );
-  static final _persianInput = RegExp(
-    r'\p{Script_Extensions=Arabic}',
-    unicode: true,
-  );
-
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  late final _emailInputFormatter = _credentialInputFormatter();
-  late final _passwordInputFormatter = _credentialInputFormatter();
   bool _obscurePassword = true;
   bool _isSubmitting = false;
   PasswordSignInResult? _failure;
-
-  TextInputFormatter _credentialInputFormatter() {
-    var lastCommittedValue = TextEditingValue.empty;
-    return TextInputFormatter.withFunction((previous, next) {
-      if (previous.composing.isCollapsed &&
-          !_persianInput.hasMatch(previous.text)) {
-        lastCommittedValue = previous;
-      }
-      if (!next.composing.isCollapsed || !_persianInput.hasMatch(next.text)) {
-        return next;
-      }
-      final strings = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context)
-        ..removeCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(strings.persianInputNotAllowed)));
-      return lastCommittedValue;
-    });
-  }
 
   Future<void> _submit() async {
     if (_isSubmitting) return;
@@ -117,20 +85,13 @@ class _SignInPageState extends State<SignInPage> {
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.left,
+                    textAlign: TextAlign.start,
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
-                    inputFormatters: [_emailInputFormatter],
                     enabled: !_isSubmitting,
-                    validator: (value) {
-                      final email = value ?? '';
-                      if (_persianInput.hasMatch(email)) {
-                        return strings.persianInputNotAllowed;
-                      }
-                      return _emailPattern.hasMatch(email)
-                          ? null
-                          : strings.invalidEmail;
-                    },
+                    validator: (value) => isValidSignInEmail(value ?? '')
+                        ? null
+                        : strings.invalidEmail,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -155,20 +116,14 @@ class _SignInPageState extends State<SignInPage> {
                     ),
                     obscureText: _obscurePassword,
                     textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.left,
+                    textAlign: TextAlign.start,
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
                     enableSuggestions: false,
-                    inputFormatters: [_passwordInputFormatter],
                     enabled: !_isSubmitting,
                     onFieldSubmitted: (_) => _submit(),
-                    validator: (value) {
-                      final password = value ?? '';
-                      if (_persianInput.hasMatch(password)) {
-                        return strings.persianInputNotAllowed;
-                      }
-                      return password.isEmpty ? strings.passwordRequired : null;
-                    },
+                    validator: (value) =>
+                        (value ?? '').isEmpty ? strings.passwordRequired : null,
                   ),
                   const SizedBox(height: 24),
                   if (errorMessage != null)
