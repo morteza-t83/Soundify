@@ -13,11 +13,11 @@
 
 ## Verification and review
 
-- For every ticket, Android emulator and physical-device testing are the user's responsibility. Never launch an emulator, install or run the app on either target, or perform device testing without explicit user permission.
-- Chrome testing is allowed and encouraged for supported UI and navigation flows. Do not introduce Web-specific implementation changes solely to enable Chrome testing.
-- Unit tests, static analysis, formatting, and build verification are allowed. Run the checks relevant to the change and report their results separately from manual verification.
-- Avoid prolonged verification, repeated retries, and review-fix-review cycles. Get explicit approval before entering a repeated review cycle.
-- Report verification blockers and provide a concise manual Android checklist when device verification is needed.
+- For every ticket, run relevant automated tests, static analysis, formatting checks, and build verification. Report those results separately from manual verification.
+- All runtime and visual UI verification is the user's responsibility. Never launch the app on an Android emulator, physical device, Chrome, or any other runtime target unless explicitly requested.
+- Do not introduce Web-specific implementation changes solely to enable Chrome testing.
+- Avoid prolonged verification cycles and repeated retries; report blockers instead. Get explicit approval before entering a repeated review cycle.
+- Provide a concise manual Android checklist when device verification is needed.
 
 ## Git workflow
 
