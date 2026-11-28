@@ -150,6 +150,200 @@ void main() {
     });
   }
 
+  test(
+    'refresh callers share work and wait for rotated tokens to be saved',
+    () async {
+      await store.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      final response = Completer<TokenPair>();
+      final save = Completer<void>();
+      final refreshSaveStarted = Completer<void>();
+      repository.pendingRefresh = response.future;
+      storage.pendingSave = save.future;
+      storage.onSave = () => refreshSaveStarted.complete();
+      final first = store.refreshAccessToken('access');
+      final second = store.refreshAccessToken('access');
+      expect(first, same(second));
+      expect(repository.refreshCalls, 1);
+      response.complete(
+        const TokenPair(
+          accessToken: 'rotated',
+          refreshToken: 'rotated-refresh',
+        ),
+      );
+      await refreshSaveStarted.future;
+      expect(store.accessToken, 'access');
+      save.complete();
+      expect(await first, 'rotated');
+      expect(await second, 'rotated');
+      expect(store.sessionVersion, 1);
+      expect(await store.refreshAccessToken('access'), 'rotated');
+      expect(repository.refreshCalls, 1);
+    },
+  );
+
+  test('a refresh response after disposal cannot save tokens', () async {
+    final disposable = SessionStore(
+      repository,
+      storage,
+      DeviceSecurityService(deviceSecurity),
+    );
+    await disposable.signIn(
+      email: _email,
+      password: 'password',
+      isAttemptActive: _attemptIsActive,
+      confirmDeviceWarning: _unexpectedWarning,
+    );
+    final response = Completer<TokenPair>();
+    repository.pendingRefresh = response.future;
+    var writes = 0;
+    storage.onSave = () => writes++;
+    final refresh = disposable.refreshAccessToken('access');
+    disposable.dispose();
+    response.complete(
+      const TokenPair(accessToken: 'rotated', refreshToken: 'rotated-refresh'),
+    );
+    expect(await refresh, isNull);
+    expect(writes, 0);
+    expect(storage.saved, same(_tokens));
+    expect(storage.clears, 0);
+  });
+
+  test(
+    'disposal during a refresh write preserves rotated credentials',
+    () async {
+      final disposable = SessionStore(
+        repository,
+        storage,
+        DeviceSecurityService(deviceSecurity),
+      );
+      await disposable.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      const rotated = TokenPair(
+        accessToken: 'rotated',
+        refreshToken: 'rotated-refresh',
+      );
+      repository.pendingRefresh = Future.value(rotated);
+      final save = Completer<void>();
+      final started = Completer<void>();
+      storage.pendingSave = save.future;
+      storage.onSave = started.complete;
+
+      final refresh = disposable.refreshAccessToken('access');
+      await started.future;
+      disposable.dispose();
+      save.complete();
+
+      expect(await refresh, isNull);
+      expect(disposable.accessToken, isNull);
+      expect(storage.saved, same(rotated));
+      expect(storage.clears, 0);
+    },
+  );
+
+  test(
+    'store disposal during sign-in persistence does not clear storage',
+    () async {
+      final disposable = SessionStore(
+        repository,
+        storage,
+        DeviceSecurityService(deviceSecurity),
+      );
+      final save = Completer<void>();
+      storage.pendingSave = save.future;
+      var active = true;
+      final attempt = disposable.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: () => active,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      await storage.saveStarted.future;
+      disposable.dispose();
+      active = false;
+      save.complete();
+
+      expect(await attempt, PasswordSignInResult.failed);
+      expect(storage.saved, same(_tokens));
+      expect(storage.clears, 0);
+    },
+  );
+
+  for (final status in [401, 403]) {
+    test(
+      'refresh $status survives a secure-storage deletion failure',
+      () async {
+        await store.signIn(
+          email: _email,
+          password: 'password',
+          isAttemptActive: _attemptIsActive,
+          confirmDeviceWarning: _unexpectedWarning,
+        );
+        final rejection = RequestFailure(
+          kind: RequestFailureKind.response,
+          statusCode: status,
+          code: 'invalid_refresh',
+          retryAfter: const Duration(seconds: 7),
+        );
+        final response = Completer<TokenPair>();
+        repository.pendingRefresh = response.future;
+        storage.clearFailure = Exception('Storage unavailable');
+        final refresh = store.refreshAccessToken('access');
+        final failed = expectLater(refresh, throwsA(same(rejection)));
+        response.completeError(rejection);
+
+        await failed;
+        expect(store.isSignedIn, isFalse);
+        expect(store.accessToken, isNull);
+        expect(store.sessionVersion, 2);
+        expect(storage.clears, 1);
+        expect(
+          await store.signIn(
+            email: _email,
+            password: 'password',
+            isAttemptActive: _attemptIsActive,
+            confirmDeviceWarning: _unexpectedWarning,
+          ),
+          PasswordSignInResult.signedIn,
+        );
+      },
+    );
+  }
+
+  test(
+    'a failed refresh token write preserves access and allows retry',
+    () async {
+      await store.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      final save = Completer<void>();
+      final saveStarted = Completer<void>();
+      storage.pendingSave = save.future;
+      storage.onSave = () => saveStarted.complete();
+      final refresh = store.refreshAccessToken('access');
+      final failed = expectLater(refresh, throwsA(isA<Exception>()));
+      await saveStarted.future;
+      save.completeError(Exception('Storage unavailable'));
+      await failed;
+      expect(store.accessToken, 'access');
+      storage.pendingSave = null;
+      storage.onSave = null;
+      expect(await store.refreshAccessToken('access'), 'access');
+      expect(repository.refreshCalls, 2);
+    },
+  );
+
   test('a device check that finishes after disposal is ignored', () async {
     final check = Completer<DeviceSecurityStatus>();
     deviceSecurity.pendingCheck = check.future;
@@ -199,6 +393,16 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 }
 
 class _AuthRepository implements AuthRepository {
+  Future<TokenPair>? pendingRefresh;
+  int refreshCalls = 0;
+
+  @override
+  Future<TokenPair> refreshSession(String refreshToken) async {
+    refreshCalls++;
+    expect(refreshToken, _tokens.refreshToken);
+    return pendingRefresh ?? Future.value(_tokens);
+  }
+
   RequestFailure? failure;
   String? receivedPassword;
 
@@ -216,13 +420,23 @@ class _AuthRepository implements AuthRepository {
 class _TokenStorage implements SecureTokenStorage {
   final saveStarted = Completer<TokenPair>();
   Future<void>? pendingSave;
+  void Function()? onSave;
+  TokenPair? saved;
+  int clears = 0;
+  Exception? clearFailure;
 
   @override
   Future<void> save(TokenPair tokens) async {
+    onSave?.call();
     if (!saveStarted.isCompleted) saveStarted.complete(tokens);
     await pendingSave;
+    saved = tokens;
   }
 
   @override
-  Future<void> clear() async {}
+  Future<void> clear() async {
+    clears++;
+    if (clearFailure case final failure?) throw failure;
+    saved = null;
+  }
 }

@@ -5,6 +5,7 @@ import '../errors/request_failure.dart';
 final _retryDelaySecondsPattern = RegExp(r'^[0-9]+$');
 
 RequestFailure mapDioFailure(DioException exception) {
+  if (exception.error case final RequestFailure failure) return failure;
   final response = exception.response;
   final body = response?.data;
   final error = body is Map ? body['error'] : null;

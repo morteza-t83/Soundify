@@ -90,6 +90,154 @@ void main() {
 
     await expectLater(result, throwsA(isA<RequestFailure>()));
   });
+
+  test('refresh requires a session-version reader', () {
+    expect(
+      () => DioClient(
+        baseUrl: 'https://api.example.test/api/v1',
+        readAccessToken: () => accessToken,
+        refreshAccessToken: (_) async => 'rotated-token',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  for (final suffix in ['', '/']) {
+    for (final path in ['/users/me', 'users/me']) {
+      test(
+        'auth and refresh accept base suffix "$suffix" and "$path"',
+        () async {
+          var refreshCalls = 0;
+          final refreshingClient = DioClient(
+            baseUrl: 'https://api.example.test/api/v1$suffix',
+            readAccessToken: () => accessToken,
+            readSessionVersion: () => 1,
+            refreshAccessToken: (failedToken) async {
+              expect(failedToken, 'session-token');
+              refreshCalls++;
+              return accessToken = 'rotated-token';
+            },
+            adapter: adapter,
+          );
+          addTearDown(refreshingClient.close);
+          adapter.respond = (request) {
+            expect(request.uri.path, '/api/v1/users/me');
+            final original = adapter.requests.length == 1;
+            expect(
+              request.headers['authorization'],
+              original ? 'Bearer session-token' : 'Bearer rotated-token',
+            );
+            return ResponseBody.fromString('{}', original ? 401 : 200);
+          };
+
+          await refreshingClient.request<Object?>(path, options: authenticated);
+
+          expect(refreshCalls, 1);
+          expect(adapter.requests, hasLength(2));
+        },
+      );
+    }
+  }
+
+  test('replay preserves raw text decoding for a String request', () async {
+    final refreshingClient = DioClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      readAccessToken: () => accessToken,
+      readSessionVersion: () => 1,
+      refreshAccessToken: (_) async => accessToken = 'rotated-token',
+      adapter: adapter,
+    );
+    addTearDown(refreshingClient.close);
+    adapter.respond = (_) => ResponseBody.fromString(
+      '{"value":1}',
+      adapter.requests.length == 1 ? 401 : 200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+
+    final response = await refreshingClient.request<String>(
+      '/tracks',
+      options: authenticated,
+    );
+
+    expect(response.data, '{"value":1}');
+    expect(adapter.requests.map((request) => request.responseType), [
+      ResponseType.plain,
+      ResponseType.plain,
+    ]);
+    expect(adapter.requests, hasLength(2));
+  });
+
+  test('replay preserves JSON decoding for an object request', () async {
+    final refreshingClient = DioClient(
+      baseUrl: 'https://api.example.test/api/v1',
+      readAccessToken: () => accessToken,
+      readSessionVersion: () => 1,
+      refreshAccessToken: (_) async => accessToken = 'rotated-token',
+      adapter: adapter,
+    );
+    addTearDown(refreshingClient.close);
+    adapter.respond = (_) => ResponseBody.fromString(
+      '{"value":1}',
+      adapter.requests.length == 1 ? 401 : 200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+
+    final response = await refreshingClient.request<Object?>(
+      '/tracks',
+      options: authenticated,
+    );
+
+    expect(response.data, {'value': 1});
+    expect(adapter.requests, hasLength(2));
+  });
+
+  for (final change in ['version', 'token', 'ended']) {
+    test(
+      'the replay request path rejects a session changed by $change',
+      () async {
+        var sessionVersion = 1;
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test/api/v1'))
+          ..httpClientAdapter = adapter;
+        addTearDown(() => dio.close(force: true));
+        dio.interceptors.add(
+          AuthInterceptor(
+            apiUri: Uri.parse(dio.options.baseUrl),
+            readAccessToken: () => accessToken,
+            readSessionVersion: () => sessionVersion,
+            refreshAccessToken: (_) async => 'session-token',
+            replay: (options) {
+              switch (change) {
+                case 'version':
+                  sessionVersion++;
+                case 'token':
+                  accessToken = 'another-token';
+                case 'ended':
+                  accessToken = null;
+              }
+              return dio.fetch<dynamic>(options);
+            },
+          ),
+        );
+        adapter.respond = (_) => ResponseBody.fromString('{}', 401);
+
+        await expectLater(
+          dio.get<Object?>('/tracks', options: authenticated),
+          throwsA(
+            isA<DioException>().having(
+              (error) => error.type,
+              'type',
+              DioExceptionType.cancel,
+            ),
+          ),
+        );
+        expect(adapter.requests, hasLength(1));
+      },
+    );
+  }
 }
 
 class _RecordingAdapter implements HttpClientAdapter {

@@ -22,7 +22,20 @@ class ApiAuthRepository implements AuthRepository {
       data: {'email': email, 'password': password},
       options: Options(method: 'POST'),
     );
+    return _decodeTokens(response);
+  }
 
+  @override
+  Future<TokenPair> refreshSession(String refreshToken) async {
+    final response = await _client.request<Object?>(
+      '/auth/token/refresh',
+      data: {'refresh': refreshToken},
+      options: Options(method: 'POST'),
+    );
+    return _decodeTokens(response);
+  }
+
+  TokenPair _decodeTokens(Response<Object?> response) {
     try {
       return mapTokenPair(TokenPairDto.fromJson(response.data));
     } on FormatException {

@@ -26,9 +26,13 @@ class SessionStore extends ChangeNotifier {
   TokenPair? _tokens;
   bool _signingIn = false;
   bool _disposed = false;
+  bool _invalidating = false;
+  Future<String?>? _refreshInFlight;
+  int _sessionVersion = 0;
 
   bool get isSignedIn => _tokens != null;
-  String? get accessToken => _tokens?.accessToken;
+  String? get accessToken => _disposed ? null : _tokens?.accessToken;
+  int get sessionVersion => _sessionVersion;
 
   Future<PasswordSignInResult> signIn({
     required String email,
@@ -39,7 +43,7 @@ class SessionStore extends ChangeNotifier {
   }) async {
     bool attemptIsActive() => !_disposed && isAttemptActive();
 
-    if (!attemptIsActive() || _signingIn || isSignedIn) {
+    if (!attemptIsActive() || _signingIn || _invalidating || isSignedIn) {
       return PasswordSignInResult.failed;
     }
     _signingIn = true;
@@ -62,11 +66,12 @@ class SessionStore extends ChangeNotifier {
       try {
         await _tokenStorage.save(tokens);
       } finally {
-        if (!attemptIsActive()) await _tokenStorage.clear();
+        if (!_disposed && !isAttemptActive()) await _tokenStorage.clear();
       }
       if (_disposed) return PasswordSignInResult.failed;
       if (!attemptIsActive()) return PasswordSignInResult.cancelled;
       _tokens = tokens;
+      _sessionVersion++;
       notifyListeners();
       return PasswordSignInResult.signedIn;
     } on RequestFailure catch (failure) {
@@ -89,6 +94,54 @@ class SessionStore extends ChangeNotifier {
       return PasswordSignInResult.failed;
     } finally {
       _signingIn = false;
+    }
+  }
+
+  Future<String?> refreshAccessToken(String failedAccessToken) {
+    final tokens = _tokens;
+    if (_disposed || tokens == null) return Future.value();
+    if (tokens.accessToken != failedAccessToken) {
+      return Future.value(tokens.accessToken);
+    }
+    return _refreshInFlight ??= _refreshSession(tokens);
+  }
+
+  Future<String?> _refreshSession(TokenPair previousTokens) async {
+    try {
+      final tokens = await _authRepository.refreshSession(
+        previousTokens.refreshToken,
+      );
+      if (_disposed || !identical(_tokens, previousTokens)) return null;
+      try {
+        await _tokenStorage.save(tokens);
+      } finally {
+        if (!identical(_tokens, previousTokens)) {
+          await _tokenStorage.clear();
+        }
+      }
+      if (_disposed || !identical(_tokens, previousTokens)) return null;
+      _tokens = tokens;
+      notifyListeners();
+      return tokens.accessToken;
+    } on RequestFailure catch (failure, stackTrace) {
+      if ((failure.statusCode == 401 || failure.statusCode == 403) &&
+          !_disposed &&
+          identical(_tokens, previousTokens)) {
+        _invalidating = true;
+        _tokens = null;
+        _sessionVersion++;
+        notifyListeners();
+        try {
+          await _tokenStorage.clear();
+        } catch (_) {
+          Error.throwWithStackTrace(failure, stackTrace);
+        } finally {
+          _invalidating = false;
+        }
+      }
+      rethrow;
+    } finally {
+      _refreshInFlight = null;
     }
   }
 

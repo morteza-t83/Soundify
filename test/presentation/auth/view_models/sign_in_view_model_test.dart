@@ -126,6 +126,9 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 }
 
 class _AuthRepository implements AuthRepository {
+  @override
+  Future<TokenPair> refreshSession(String refreshToken) async => _tokens;
+
   final signInStarted = Completer<void>();
   Future<TokenPair>? pendingSignIn;
 
