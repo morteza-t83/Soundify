@@ -150,6 +150,93 @@ void main() {
     });
   }
 
+  test(
+    'refresh callers share work and wait for rotated tokens to be saved',
+    () async {
+      await store.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      final response = Completer<TokenPair>();
+      final save = Completer<void>();
+      final refreshSaveStarted = Completer<void>();
+      repository.pendingRefresh = response.future;
+      storage.pendingSave = save.future;
+      storage.onSave = () => refreshSaveStarted.complete();
+      final first = store.refreshAccessToken('access');
+      final second = store.refreshAccessToken('access');
+      expect(first, same(second));
+      expect(repository.refreshCalls, 1);
+      response.complete(
+        const TokenPair(
+          accessToken: 'rotated',
+          refreshToken: 'rotated-refresh',
+        ),
+      );
+      await refreshSaveStarted.future;
+      expect(store.accessToken, 'access');
+      save.complete();
+      expect(await first, 'rotated');
+      expect(await second, 'rotated');
+      expect(store.sessionVersion, 1);
+      expect(await store.refreshAccessToken('access'), 'rotated');
+      expect(repository.refreshCalls, 1);
+    },
+  );
+
+  test('a refresh response after disposal cannot save tokens', () async {
+    final disposable = SessionStore(
+      repository,
+      storage,
+      DeviceSecurityService(deviceSecurity),
+    );
+    await disposable.signIn(
+      email: _email,
+      password: 'password',
+      isAttemptActive: _attemptIsActive,
+      confirmDeviceWarning: _unexpectedWarning,
+    );
+    final response = Completer<TokenPair>();
+    repository.pendingRefresh = response.future;
+    var writes = 0;
+    storage.onSave = () => writes++;
+    final refresh = disposable.refreshAccessToken('access');
+    disposable.dispose();
+    response.complete(
+      const TokenPair(accessToken: 'rotated', refreshToken: 'rotated-refresh'),
+    );
+    expect(await refresh, isNull);
+    expect(writes, 0);
+  });
+
+  test(
+    'a failed refresh token write preserves access and allows retry',
+    () async {
+      await store.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      final save = Completer<void>();
+      final saveStarted = Completer<void>();
+      storage.pendingSave = save.future;
+      storage.onSave = () => saveStarted.complete();
+      final refresh = store.refreshAccessToken('access');
+      final failed = expectLater(refresh, throwsA(isA<Exception>()));
+      await saveStarted.future;
+      save.completeError(Exception('Storage unavailable'));
+      await failed;
+      expect(store.accessToken, 'access');
+      storage.pendingSave = null;
+      storage.onSave = null;
+      expect(await store.refreshAccessToken('access'), 'access');
+      expect(repository.refreshCalls, 2);
+    },
+  );
+
   test('a device check that finishes after disposal is ignored', () async {
     final check = Completer<DeviceSecurityStatus>();
     deviceSecurity.pendingCheck = check.future;
@@ -199,6 +286,16 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 }
 
 class _AuthRepository implements AuthRepository {
+  Future<TokenPair>? pendingRefresh;
+  int refreshCalls = 0;
+
+  @override
+  Future<TokenPair> refreshSession(String refreshToken) async {
+    refreshCalls++;
+    expect(refreshToken, _tokens.refreshToken);
+    return pendingRefresh ?? Future.value(_tokens);
+  }
+
   RequestFailure? failure;
   String? receivedPassword;
 
@@ -216,9 +313,11 @@ class _AuthRepository implements AuthRepository {
 class _TokenStorage implements SecureTokenStorage {
   final saveStarted = Completer<TokenPair>();
   Future<void>? pendingSave;
+  void Function()? onSave;
 
   @override
   Future<void> save(TokenPair tokens) async {
+    onSave?.call();
     if (!saveStarted.isCompleted) saveStarted.complete(tokens);
     await pendingSave;
   }

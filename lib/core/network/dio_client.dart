@@ -8,6 +8,8 @@ class DioClient {
   DioClient({
     required String baseUrl,
     required String? Function() readAccessToken,
+    Future<String?> Function(String)? refreshAccessToken,
+    int Function()? readSessionVersion,
     HttpClientAdapter? adapter,
   }) : _dio = Dio(
          BaseOptions(
@@ -26,6 +28,9 @@ class DioClient {
       AuthInterceptor(
         apiUri: Uri.parse(baseUrl),
         readAccessToken: readAccessToken,
+        refreshAccessToken: refreshAccessToken,
+        readSessionVersion: readSessionVersion,
+        replay: _dio.fetch<Object?>,
       ),
     );
   }

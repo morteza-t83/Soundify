@@ -56,17 +56,13 @@ class AppRouter {
           child: const OnboardingPage(),
         );
       case _signIn:
-        builder = (context) => ChangeNotifierProvider(
-          create: (context) => SignInViewModel(
-            context.read<SessionStore>(),
-            context.read<DeviceSecurityService>(),
-          ),
-          child: SignInPage(
-            onSignedIn: () => _replaceCurrentRoute(context, _home),
-          ),
-        );
+        builder = _buildSignIn;
       case _home:
-        builder = (_) => const HomePage();
+        builder = (_) => Selector<SessionStore, bool>(
+          selector: (_, store) => store.isSignedIn,
+          builder: (context, signedIn, _) =>
+              signedIn ? const HomePage() : _buildSignIn(context),
+        );
       default:
         return null;
     }
@@ -75,6 +71,14 @@ class AppRouter {
       builder: builder,
     );
   }
+
+  Widget _buildSignIn(BuildContext context) => ChangeNotifierProvider(
+    create: (context) => SignInViewModel(
+      context.read<SessionStore>(),
+      context.read<DeviceSecurityService>(),
+    ),
+    child: SignInPage(onSignedIn: () => _replaceCurrentRoute(context, _home)),
+  );
 
   void _replaceCurrentRoute(BuildContext context, String destination) {
     if (ModalRoute.of(context)?.isCurrent == true) {

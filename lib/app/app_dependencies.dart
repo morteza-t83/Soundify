@@ -22,6 +22,8 @@ class AppDependencies {
     _apiClient = DioClient(
       baseUrl: soundifyApiBaseUrl,
       readAccessToken: () => sessionStore.accessToken,
+      refreshAccessToken: (token) => sessionStore.refreshAccessToken(token),
+      readSessionVersion: () => sessionStore.sessionVersion,
     );
     sessionStore = SessionStore(
       ApiAuthRepository(_apiClient),
