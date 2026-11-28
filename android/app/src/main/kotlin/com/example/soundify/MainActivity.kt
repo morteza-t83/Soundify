@@ -19,7 +19,9 @@ class MainActivity : FlutterActivity() {
         ).also { channel ->
             channel.setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "checkStatus" -> result.success(AndroidDeviceSecurityChecker.checkStatus())
+                    "checkStatus" -> result.success(
+                        AndroidDeviceSecurityChecker.checkStatus(applicationContext),
+                    )
                     else -> result.notImplemented()
                 }
             }

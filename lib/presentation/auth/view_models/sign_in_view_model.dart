@@ -54,6 +54,7 @@ class SignInViewModel extends ChangeNotifier {
     final result = await _sessionStore.signIn(
       email: email,
       password: password,
+      isAttemptActive: () => !_disposed,
       confirmDeviceWarning: confirmDeviceWarning,
       onDeviceStatus: _updateDeviceStatus,
     );

@@ -9,19 +9,17 @@ class DeviceSecurityService {
   Future<DeviceSecurityStatus> checkStatus() => _checker.checkStatus();
 
   Future<bool> canProceedWithSignIn({
-    required bool Function() isCurrent,
+    required bool Function() isAttemptActive,
     required Future<bool> Function(DeviceSecurityStatus) confirmWarning,
     void Function(DeviceSecurityStatus)? onStatus,
   }) async {
+    if (!isAttemptActive()) return false;
     final status = await checkStatus();
-    if (!isCurrent()) return false;
+    if (!isAttemptActive()) return false;
     onStatus?.call(status);
-    return switch (status) {
-      DeviceSecurityStatus.noIssuesDetected ||
-      DeviceSecurityStatus.unavailable => true,
-      DeviceSecurityStatus.rootDetected ||
-      DeviceSecurityStatus.emulatorDetected ||
-      DeviceSecurityStatus.rootAndEmulatorDetected => confirmWarning(status),
-    };
+    if (!isAttemptActive()) return false;
+    if (!status.hasDetectedRisk) return true;
+    final proceed = await confirmWarning(status);
+    return isAttemptActive() && proceed;
   }
 }

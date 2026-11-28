@@ -33,29 +33,39 @@ class SessionStore extends ChangeNotifier {
   Future<PasswordSignInResult> signIn({
     required String email,
     required String password,
+    required bool Function() isAttemptActive,
     required Future<bool> Function(DeviceSecurityStatus) confirmDeviceWarning,
     void Function(DeviceSecurityStatus)? onDeviceStatus,
   }) async {
-    if (_disposed || _signingIn || isSignedIn) {
+    bool attemptIsActive() => !_disposed && isAttemptActive();
+
+    if (!attemptIsActive() || _signingIn || isSignedIn) {
       return PasswordSignInResult.failed;
     }
     _signingIn = true;
     try {
       final canProceed = await _deviceSecurity.canProceedWithSignIn(
-        isCurrent: () => !_disposed,
+        isAttemptActive: attemptIsActive,
         confirmWarning: confirmDeviceWarning,
         onStatus: onDeviceStatus,
       );
       if (_disposed) return PasswordSignInResult.failed;
-      if (!canProceed) return PasswordSignInResult.cancelled;
+      if (!canProceed || !attemptIsActive()) {
+        return PasswordSignInResult.cancelled;
+      }
 
       final tokens = await _authRepository.signIn(
         email: email,
         password: password,
       );
+      if (!attemptIsActive()) return PasswordSignInResult.cancelled;
+      try {
+        await _tokenStorage.save(tokens);
+      } finally {
+        if (!attemptIsActive()) await _tokenStorage.clear();
+      }
       if (_disposed) return PasswordSignInResult.failed;
-      await _tokenStorage.save(tokens);
-      if (_disposed) return PasswordSignInResult.failed;
+      if (!attemptIsActive()) return PasswordSignInResult.cancelled;
       _tokens = tokens;
       notifyListeners();
       return PasswordSignInResult.signedIn;

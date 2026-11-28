@@ -1,7 +1,7 @@
 package com.example.soundify
 
+import android.content.Context
 import android.os.Build
-import android.os.Process
 import java.io.File
 
 internal object AndroidDeviceSecurityChecker {
@@ -13,34 +13,68 @@ internal object AndroidDeviceSecurityChecker {
         "/vendor/bin/su",
         "/su/bin/su",
         "/debug_ramdisk/su",
-        "/data/adb/magisk/magisk",
-        "/data/adb/ksu/bin/ksud",
+        "/data/local/bin/su",
+        "/data/local/xbin/su",
+        "/data/local/su",
+        "/system/sd/xbin/su",
+        "/system/bin/.ext/.su",
+        "/system/usr/we-need-root/su-backup",
+        "/system/app/Superuser.apk",
     )
 
-    fun checkStatus(): Map<String, Boolean> = mapOf(
-        "rootDetected" to hasRootIndicators(),
-        "emulatorDetected" to hasEmulatorIndicators(),
+    private val rootManagerPackages = listOf(
+        "com.topjohnwu.magisk",
+        "me.weishu.kernelsu",
+        "me.bmax.apatch",
+        "eu.chainfire.supersu",
+        "com.noshufou.android.su",
+        "com.koushikdutta.superuser",
     )
 
-    private fun hasRootIndicators(): Boolean {
-        if (Process.myUid() == 0 || rootPaths.any { File(it).isFile }) return true
+    fun checkStatus(context: Context): Map<String, Boolean> = mapOf(
+        "rootDetected" to hasRootIndicators(
+            executablePath = System.getenv("PATH").orEmpty(),
+            isFile = { path -> runCatching { File(path).isFile }.getOrDefault(false) },
+            isPackageInstalled = { name ->
+                runCatching {
+                    context.packageManager.getPackageInfo(name, 0)
+                    true
+                }.getOrDefault(false)
+            },
+        ),
+        "emulatorDetected" to hasEmulatorIndicators(
+            model = Build.MODEL,
+            hardware = Build.HARDWARE,
+            product = Build.PRODUCT,
+        ),
+    )
 
-        val executableDirectories = System.getenv("PATH").orEmpty().split(File.pathSeparator)
-        return executableDirectories.any { it.isNotEmpty() && File(it, "su").isFile }
+    internal fun hasRootIndicators(
+        executablePath: String,
+        isFile: (String) -> Boolean,
+        isPackageInstalled: (String) -> Boolean,
+    ): Boolean {
+        if (rootPaths.any(isFile)) return true
+        if (rootManagerPackages.any(isPackageInstalled)) return true
+        return executablePath.split(File.pathSeparator).any {
+            it.isNotEmpty() && isFile("$it/su")
+        }
     }
 
-    private fun hasEmulatorIndicators(): Boolean {
-        val fingerprint = Build.FINGERPRINT.lowercase()
-        val model = Build.MODEL.lowercase()
-        val hardware = Build.HARDWARE.lowercase()
-        val product = Build.PRODUCT.lowercase()
+    internal fun hasEmulatorIndicators(
+        model: String,
+        hardware: String,
+        product: String,
+    ): Boolean {
+        val normalizedModel = model.lowercase()
+        val normalizedHardware = hardware.lowercase()
+        val normalizedProduct = product.lowercase()
 
-        return hardware in setOf("goldfish", "ranchu", "vbox86") ||
-            model.startsWith("sdk_gphone") ||
-            model.contains("android sdk built for") ||
-            model.contains("emulator") ||
-            product.startsWith("sdk_") ||
-            product in setOf("sdk", "google_sdk", "vbox86p") ||
-            fingerprint.startsWith("generic/")
+        return normalizedHardware in setOf("goldfish", "ranchu", "vbox86", "cutf_cvm") ||
+            normalizedModel.startsWith("sdk_gphone") ||
+            normalizedModel.contains("android sdk built for") ||
+            normalizedModel.contains("emulator") ||
+            normalizedProduct.startsWith("sdk_") ||
+            normalizedProduct in setOf("sdk", "google_sdk", "vbox86p")
     }
 }

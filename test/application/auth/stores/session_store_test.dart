@@ -41,7 +41,8 @@ void main() {
     final result = store.signIn(
       email: _email,
       password: password,
-      confirmDeviceWarning: (_) async => fail('Unexpected device warning'),
+      isAttemptActive: _attemptIsActive,
+      confirmDeviceWarning: _unexpectedWarning,
     );
     expect(await storage.saveStarted.future, same(_tokens));
     expect(repository.receivedPassword, password);
@@ -68,7 +69,8 @@ void main() {
         await store.signIn(
           email: _email,
           password: 'wrong',
-          confirmDeviceWarning: (_) async => fail('Unexpected device warning'),
+          isAttemptActive: _attemptIsActive,
+          confirmDeviceWarning: _unexpectedWarning,
         ),
         PasswordSignInResult.invalidCredentials,
       );
@@ -84,7 +86,8 @@ void main() {
     final result = store.signIn(
       email: _email,
       password: 'password',
-      confirmDeviceWarning: (_) async => fail('Unexpected device warning'),
+      isAttemptActive: _attemptIsActive,
+      confirmDeviceWarning: _unexpectedWarning,
     );
     await storage.saveStarted.future;
     save.completeError(Exception('Secure storage unavailable'));
@@ -98,7 +101,8 @@ void main() {
       await store.signIn(
         email: _email,
         password: 'password',
-        confirmDeviceWarning: (_) async => fail('Unexpected device warning'),
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
       ),
       PasswordSignInResult.signedIn,
     );
@@ -117,6 +121,7 @@ void main() {
       final attempt = store.signIn(
         email: _email,
         password: 'password',
+        isAttemptActive: _attemptIsActive,
         confirmDeviceWarning: (status) {
           warningShown.complete(status);
           return decision.future;
@@ -134,6 +139,7 @@ void main() {
         await store.signIn(
           email: _email,
           password: 'password',
+          isAttemptActive: _attemptIsActive,
           confirmDeviceWarning: (status) async {
             expect(status, deviceSecurity.status);
             return true;
@@ -157,6 +163,7 @@ void main() {
     final attempt = disposableStore.signIn(
       email: _email,
       password: 'password',
+      isAttemptActive: _attemptIsActive,
       confirmDeviceWarning: (status) async {
         warnings.add(status);
         return true;
@@ -174,6 +181,11 @@ void main() {
     expect(storage.saveStarted.isCompleted, isFalse);
   });
 }
+
+bool _attemptIsActive() => true;
+
+Future<bool> _unexpectedWarning(DeviceSecurityStatus _) async =>
+    fail('Unexpected device warning');
 
 class _DeviceSecurityChecker implements DeviceSecurityChecker {
   DeviceSecurityStatus status = DeviceSecurityStatus.noIssuesDetected;
@@ -210,4 +222,7 @@ class _TokenStorage implements SecureTokenStorage {
     if (!saveStarted.isCompleted) saveStarted.complete(tokens);
     await pendingSave;
   }
+
+  @override
+  Future<void> clear() async {}
 }

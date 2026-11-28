@@ -73,11 +73,13 @@ class _SignInPageState extends State<SignInPage> {
       PasswordSignInResult.failed => strings.signInError,
       _ => null,
     };
-    final deviceStatusMessage = switch (viewModel.deviceStatus) {
-      DeviceSecurityStatus.noIssuesDetected => strings.deviceNoIssuesDetected,
-      DeviceSecurityStatus.unavailable => strings.deviceSecurityUnavailable,
-      _ => null,
-    };
+    final deviceStatus = viewModel.deviceStatus;
+    final deviceStatusMessage =
+        deviceStatus == null || deviceStatus.hasDetectedRisk
+        ? null
+        : deviceStatus == DeviceSecurityStatus.unavailable
+        ? strings.deviceSecurityUnavailable
+        : strings.deviceNoIssuesDetected;
 
     return Scaffold(
       appBar: AppBar(
