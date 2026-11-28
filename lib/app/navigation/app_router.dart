@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../presentation/auth/pages/sign_in_page.dart';
+import '../../presentation/catalog/pages/home_page.dart';
+import '../../presentation/onboarding/pages/onboarding_page.dart';
+import '../../presentation/onboarding/pages/splash_page.dart';
+import '../../presentation/onboarding/view_models/onboarding_view_model.dart';
+import '../app_dependencies.dart';
+
+class AppRouter {
+  AppRouter(this._dependencies);
+
+  static const _onboarding = '/onboarding';
+  static const _signIn = '/sign-in';
+  static const _home = '/home';
+
+  final AppDependencies _dependencies;
+
+  List<Route<void>> initialRoutes(String _) => [
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: Navigator.defaultRouteName),
+      builder: (context) => SplashPage(
+        onStart: () async {
+          await _dependencies.appearanceStore.load();
+          final complete = await _dependencies.onboardingService.isComplete();
+          if (context.mounted) {
+            _replaceCurrentRoute(context, complete ? _signIn : _onboarding);
+          }
+        },
+      ),
+    ),
+  ];
+
+  Route<void>? generateRoute(RouteSettings settings) {
+    final name = settings.name;
+    final destination = name == _home && !_dependencies.sessionStore.isSignedIn
+        ? _signIn
+        : name;
+    final WidgetBuilder builder;
+    switch (destination) {
+      case _onboarding:
+        builder = (context) => ChangeNotifierProvider(
+          create: (_) =>
+              OnboardingViewModel(_dependencies.appearanceStore, () async {
+                await _dependencies.onboardingService.complete();
+                if (context.mounted) _replaceCurrentRoute(context, _signIn);
+              }),
+          child: const OnboardingPage(),
+        );
+      case _signIn:
+        builder = (context) =>
+            SignInPage(onSignedIn: () => _replaceCurrentRoute(context, _home));
+      case _home:
+        builder = (_) => const HomePage();
+      default:
+        return null;
+    }
+    return MaterialPageRoute<void>(
+      settings: RouteSettings(name: destination, arguments: settings.arguments),
+      builder: builder,
+    );
+  }
+
+  void _replaceCurrentRoute(BuildContext context, String destination) {
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pushReplacementNamed<void, void>(destination);
+    }
+  }
+}

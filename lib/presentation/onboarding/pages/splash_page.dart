@@ -2,10 +2,39 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 
-class SplashPage extends StatelessWidget {
-  const SplashPage({super.key, this.onRetry});
+class SplashPage extends StatefulWidget {
+  const SplashPage({super.key, required this.onStart});
 
-  final VoidCallback? onRetry;
+  final Future<void> Function() onStart;
+
+  @override
+  State<SplashPage> createState() => _SplashPageState();
+}
+
+class _SplashPageState extends State<SplashPage> {
+  bool _loadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start();
+    });
+  }
+
+  Future<void> _start() async {
+    try {
+      await widget.onStart();
+    } catch (error) {
+      if (mounted) setState(() => _loadFailed = true);
+    }
+  }
+
+  void _retry() {
+    if (!_loadFailed) return;
+    setState(() => _loadFailed = false);
+    _start();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +59,13 @@ class SplashPage extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineMedium
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                if (onRetry != null) ...[
+                if (_loadFailed) ...[
                   const SizedBox(height: 16),
                   Text(
                     strings.startupPreferencesError,
                     textAlign: TextAlign.center,
                   ),
-                  TextButton(onPressed: onRetry, child: Text(strings.retry)),
+                  TextButton(onPressed: _retry, child: Text(strings.retry)),
                 ],
               ],
             ),

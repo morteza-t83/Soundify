@@ -13,5 +13,20 @@
   "retry": "Retry",
   "language": "Language",
   "languageSaveError": "Could not save the language. Try again.",
-  "onboardingSaveError": "Could not save your progress. Try again."
+  "onboardingSaveError": "Could not save your progress. Try again.",
+  "signIn": "Sign in",
+  "signingIn": "Signing in…",
+  "email": "Email",
+  "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "persianInputNotAllowed": "Persian characters aren’t allowed in your email or password.",
+  "invalidEmail": "Enter a valid email address.",
+  "passwordRequired": "Enter your password.",
+  "invalidCredentials": "The email or password is incorrect.",
+  "accountNotVerified": "Verify your email before signing in.",
+  "accountDisabled": "This account is disabled.",
+  "signInConnectionError": "Could not connect. Check your connection and try again.",
+  "signInError": "Could not sign in. Try again.",
+  "home": "Home"
 }

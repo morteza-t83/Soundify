@@ -13,5 +13,20 @@
   "retry": "تلاش دوباره",
   "language": "زبان",
   "languageSaveError": "زبان ذخیره نشد. دوباره تلاش کن.",
-  "onboardingSaveError": "پیشرفتت ذخیره نشد. دوباره تلاش کن."
+  "onboardingSaveError": "پیشرفتت ذخیره نشد. دوباره تلاش کن.",
+  "signIn": "ورود",
+  "signingIn": "در حال ورود…",
+  "email": "ایمیل",
+  "password": "گذرواژه",
+  "showPassword": "نمایش گذرواژه",
+  "hidePassword": "پنهان کردن گذرواژه",
+  "persianInputNotAllowed": "در ایمیل یا گذرواژه از نویسه‌های فارسی استفاده نکنید.",
+  "invalidEmail": "یک نشانی ایمیل معتبر وارد کنید.",
+  "passwordRequired": "گذرواژه را وارد کنید.",
+  "invalidCredentials": "ایمیل یا گذرواژه نادرست است.",
+  "accountNotVerified": "پیش از ورود، نشانی ایمیل خود را تأیید کنید.",
+  "accountDisabled": "این حساب غیرفعال است.",
+  "signInConnectionError": "ارتباط برقرار نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
+  "signInError": "ورود ممکن نشد. دوباره تلاش کنید.",
+  "home": "خانه"
 }

@@ -1,6 +1,11 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../application/appearance/stores/appearance_store.dart';
+import '../application/auth/stores/session_store.dart';
 import '../application/onboarding/services/onboarding_service.dart';
 import '../core/network/dio_client.dart';
+import '../data/auth/repositories/api_auth_repository.dart';
+import '../data/auth/storage/secure_token_storage.dart';
 import '../data/preferences/storage/appearance_preferences.dart';
 import '../data/preferences/storage/onboarding_preferences.dart';
 import '../presentation/l10n/app_localizations.dart';
@@ -11,21 +16,28 @@ const soundifyApiBaseUrl = String.fromEnvironment(
 );
 
 class AppDependencies {
-  AppDependencies({required String? Function() readAccessToken})
-    : apiClient = DioClient(
-        baseUrl: soundifyApiBaseUrl,
-        readAccessToken: readAccessToken,
-      );
+  AppDependencies() {
+    _apiClient = DioClient(
+      baseUrl: soundifyApiBaseUrl,
+      readAccessToken: () => sessionStore.accessToken,
+    );
+    sessionStore = SessionStore(
+      ApiAuthRepository(_apiClient),
+      const SecureTokenStorage(FlutterSecureStorage()),
+    );
+  }
 
   final onboardingService = OnboardingService(OnboardingPreferences());
   final appearanceStore = AppearanceStore(
     AppearancePreferences(),
     AppLocalizations.supportedLocales,
   );
-  final DioClient apiClient;
+  late final SessionStore sessionStore;
+  late final DioClient _apiClient;
 
   void dispose() {
     appearanceStore.dispose();
-    apiClient.close();
+    sessionStore.dispose();
+    _apiClient.close();
   }
 }
