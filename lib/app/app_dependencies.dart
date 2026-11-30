@@ -1,3 +1,6 @@
+import '../application/catalog/services/catalog_service.dart';
+import '../data/catalog/repositories/api_catalog_repository.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../application/auth/services/biometric_sign_in_service.dart';
@@ -32,6 +35,7 @@ class AppDependencies {
     );
     final authRepository = ApiAuthRepository(_apiClient);
     accountService = AccountService(authRepository);
+    catalogService = CatalogService(ApiCatalogRepository(_apiClient));
     sessionStore = SessionStore(
       authRepository,
       const SecureTokenStorage(FlutterSecureStorage()),
@@ -54,6 +58,7 @@ class AppDependencies {
   );
   late final SessionStore sessionStore;
   late final AccountService accountService;
+  late final CatalogService catalogService;
   late final DioClient _apiClient;
 
   void dispose() {
