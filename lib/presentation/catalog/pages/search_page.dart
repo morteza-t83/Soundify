@@ -1,3 +1,5 @@
+import '../../library/widgets/like_button.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -49,7 +51,13 @@ class _SearchPageState extends State<SearchPage> {
         Expanded(
           child: TrackSearchResults(
             model: _model,
-            actionBuilder: (track) => AddToPlaylistButton(trackId: track.id),
+            actionBuilder: (track) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LikeButton(trackId: track.id),
+                AddToPlaylistButton(trackId: track.id),
+              ],
+            ),
           ),
         ),
       ],

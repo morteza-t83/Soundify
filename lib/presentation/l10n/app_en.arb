@@ -107,7 +107,6 @@
   "noSearchResults": "No tracks found.",
   "playlists": "Playlists",
   "favorites": "Favorites",
-  "favoritesPending": "Your favorites will appear here.",
   "createPlaylist": "Create playlist",
   "editPlaylist": "Edit playlist",
   "deletePlaylist": "Delete playlist",
@@ -123,5 +122,10 @@
   "addTracks": "Add tracks",
   "removeFromPlaylist": "Remove from playlist",
   "alreadyInPlaylist": "This track is already in the playlist.",
-  "trackAddedToPlaylist": "Track added to playlist."
+  "trackAddedToPlaylist": "Track added to playlist.",
+  "likeTrack": "Like track",
+  "unlikeTrack": "Unlike track",
+  "favoriteActionError": "Could not update favorite. Please try again.",
+  "favoritesLoadError": "Could not load favorites. Check your connection and try again.",
+  "noFavorites": "Your liked tracks will appear here."
 }

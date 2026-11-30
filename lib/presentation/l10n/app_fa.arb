@@ -107,7 +107,6 @@
   "noSearchResults": "آهنگی پیدا نشد.",
   "playlists": "فهرست‌های پخش",
   "favorites": "علاقه‌مندی‌ها",
-  "favoritesPending": "آهنگ‌های مورد علاقه اینجا نمایش داده می‌شوند.",
   "createPlaylist": "ساخت فهرست پخش",
   "editPlaylist": "ویرایش فهرست پخش",
   "deletePlaylist": "حذف فهرست پخش",
@@ -123,5 +122,10 @@
   "addTracks": "افزودن آهنگ‌ها",
   "removeFromPlaylist": "حذف از فهرست پخش",
   "alreadyInPlaylist": "این آهنگ از قبل در فهرست پخش است.",
-  "trackAddedToPlaylist": "آهنگ به فهرست پخش اضافه شد."
+  "trackAddedToPlaylist": "آهنگ به فهرست پخش اضافه شد.",
+  "likeTrack": "پسندیدن آهنگ",
+  "unlikeTrack": "لغو پسندیدن آهنگ",
+  "favoriteActionError": "تغییر علاقه‌مندی انجام نشد. دوباره تلاش کنید.",
+  "favoritesLoadError": "بارگیری علاقه‌مندی‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید.",
+  "noFavorites": "آهنگ‌های پسندیده‌شده شما اینجا نمایش داده می‌شوند."
 }

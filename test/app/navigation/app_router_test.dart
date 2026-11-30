@@ -21,6 +21,8 @@ void main() {
       appearanceStore: appearance,
       onboardingService: OnboardingService(OnboardingPreferences()),
       isSignedIn: () => signedIn,
+      readFavoritesStore: () => throw UnimplementedError(),
+      readCatalogService: () => throw UnimplementedError(),
     );
     const home = RouteSettings(name: '/home');
 
