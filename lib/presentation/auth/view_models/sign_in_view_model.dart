@@ -18,10 +18,12 @@ class SignInViewModel extends ChangeNotifier {
   bool _isSubmitting = false;
   bool _hasSubmitted = false;
   bool _disposed = false;
+  String? _verificationEmail;
 
   DeviceSecurityStatus? get deviceStatus => _deviceStatus;
   PasswordSignInResult? get failure => _failure;
   bool get isSubmitting => _isSubmitting;
+  String? get verificationEmail => _verificationEmail;
 
   Future<void> _loadDeviceStatus() async {
     final status = await _deviceSecurity.checkStatus();
@@ -37,6 +39,7 @@ class SignInViewModel extends ChangeNotifier {
   void clearFailure() {
     if (_failure == null) return;
     _failure = null;
+    _verificationEmail = null;
     notifyListeners();
   }
 
@@ -49,6 +52,7 @@ class SignInViewModel extends ChangeNotifier {
     _hasSubmitted = true;
     _isSubmitting = true;
     _failure = null;
+    _verificationEmail = null;
     notifyListeners();
 
     final result = await _sessionStore.signIn(
@@ -62,6 +66,9 @@ class SignInViewModel extends ChangeNotifier {
     if (result == PasswordSignInResult.signedIn) return true;
 
     _isSubmitting = false;
+    if (result == PasswordSignInResult.accountNotVerified) {
+      _verificationEmail = email;
+    }
     if (result != PasswordSignInResult.cancelled) _failure = result;
     notifyListeners();
     return false;

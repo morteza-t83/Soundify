@@ -5,6 +5,7 @@ import 'package:soundify/application/auth/services/device_security_service.dart'
 import 'package:soundify/application/auth/stores/session_store.dart';
 import 'package:soundify/core/models/device_security_status.dart';
 import 'package:soundify/core/models/token_pair.dart';
+import 'package:soundify/core/errors/request_failure.dart';
 import 'package:soundify/data/auth/adapters/device_security_checker.dart';
 import 'package:soundify/data/auth/repositories/auth_repository.dart';
 import 'package:soundify/data/auth/storage/secure_token_storage.dart';
@@ -28,6 +29,33 @@ void main() {
     viewModel = SignInViewModel(store, security);
     addTearDown(store.dispose);
   });
+
+  test(
+    'only account_not_verified exposes the email from that sign-in attempt',
+    () async {
+      repository.failure = const RequestFailure(
+        kind: RequestFailureKind.response,
+        statusCode: 403,
+        code: 'account_not_verified',
+      );
+      expect(
+        await viewModel.signIn(
+          email: 'unverified@example.com',
+          password: 'password',
+          confirmDeviceWarning: _unexpectedWarning,
+        ),
+        isFalse,
+      );
+      expect(viewModel.verificationEmail, 'unverified@example.com');
+      expect(store.isSignedIn, isFalse);
+      expect(storage.savedTokens, isNull);
+      viewModel.dispose();
+
+      final reopened = SignInViewModel(store, DeviceSecurityService(checker));
+      expect(reopened.verificationEmail, isNull);
+      reopened.dispose();
+    },
+  );
 
   for (final status in DeviceSecurityStatus.values) {
     test(
@@ -127,10 +155,26 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 
 class _AuthRepository implements AuthRepository {
   @override
+  Future<Duration?> requestVerificationCode(String email) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> verifyEmail({required String email, required String code}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Duration?> register({
+    required String username,
+    required String email,
+    required String password,
+  }) => throw UnimplementedError();
+
+  @override
   Future<TokenPair> refreshSession(String refreshToken) async => _tokens;
 
   final signInStarted = Completer<void>();
   Future<TokenPair>? pendingSignIn;
+  RequestFailure? failure;
 
   @override
   Future<TokenPair> signIn({
@@ -138,6 +182,7 @@ class _AuthRepository implements AuthRepository {
     required String password,
   }) async {
     signInStarted.complete();
+    if (failure case final error?) throw error;
     if (pendingSignIn case final pending?) return pending;
     return _tokens;
   }

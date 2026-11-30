@@ -35,5 +35,30 @@
   "deviceSecurityUnavailable": "وضعیت امنیت دستگاه در دسترس نیست.",
   "cancel": "انصراف",
   "proceed": "ادامه",
-  "home": "خانه"
+  "home": "خانه",
+  "register": "ساخت حساب",
+  "registering": "در حال ساخت حساب…",
+  "username": "نام کاربری",
+  "usernameRequired": "نام کاربری را وارد کنید.",
+  "passwordTooShort": "از حداقل هشت نویسه استفاده کنید.",
+  "emailAlreadyExists": "این ایمیل قبلاً ثبت شده است. وارد حساب شوید.",
+  "usernameAlreadyExists": "این نام کاربری قبلاً استفاده شده است. نام دیگری انتخاب کنید.",
+  "registrationError": "ساخت حساب انجام نشد. دوباره تلاش کنید.",
+  "verifyEmail": "تأیید ایمیل",
+  "verificationInstructions": "کد شش‌رقمی ایمیل را وارد کنید یا کد جدیدی درخواست دهید.",
+  "verificationCode": "کد تأیید",
+  "sixDigitCodeRequired": "کد شش‌رقمی را وارد کنید.",
+  "invalidVerificationCode": "کد نادرست است. دوباره تلاش کنید.",
+  "freshCodeRequired": "کد منقضی شده یا تعداد تلاش‌های آن تمام شده است. کد جدیدی درخواست دهید.",
+  "codeRateLimited": "برای درخواست کد بعدی کمی صبر کنید.",
+  "verificationError": "این عملیات انجام نشد. دوباره تلاش کنید.",
+  "emailVerified": "ایمیل تأیید شد. برای ادامه با رمز عبور وارد شوید.",
+  "pleaseWait": "لطفاً صبر کنید…",
+  "resendCode": "ارسال کد جدید",
+  "resendIn": "ارسال مجدد پس از {seconds} ثانیه",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  }
 }

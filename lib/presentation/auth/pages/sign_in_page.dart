@@ -10,9 +10,16 @@ import '../validation/sign_in_email.dart';
 import '../view_models/sign_in_view_model.dart';
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key, required this.onSignedIn});
+  const SignInPage({
+    super.key,
+    required this.onSignedIn,
+    required this.onRegister,
+    required this.onVerificationRequired,
+  });
 
   final VoidCallback onSignedIn;
+  final VoidCallback onRegister;
+  final ValueChanged<String> onVerificationRequired;
 
   @override
   State<SignInPage> createState() => _SignInPageState();
@@ -48,7 +55,14 @@ class _SignInPageState extends State<SignInPage> {
       password: _password.text,
       confirmDeviceWarning: _confirmDeviceWarning,
     );
-    if (!mounted || !signedIn) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!signedIn) {
+      if (viewModel.verificationEmail case final email?) {
+        _password.clear();
+        widget.onVerificationRequired(email);
+      }
+      return;
+    }
     _password.clear();
     widget.onSignedIn();
   }
@@ -160,6 +174,17 @@ class _SignInPageState extends State<SignInPage> {
                     child: Text(
                       isSubmitting ? strings.signingIn : strings.signIn,
                     ),
+                  ),
+                  if (viewModel.verificationEmail case final email?)
+                    TextButton(
+                      onPressed: isSubmitting
+                          ? null
+                          : () => widget.onVerificationRequired(email),
+                      child: Text(strings.verifyEmail),
+                    ),
+                  TextButton(
+                    onPressed: isSubmitting ? null : widget.onRegister,
+                    child: Text(strings.register),
                   ),
                   if (deviceStatusMessage != null) ...[
                     const SizedBox(height: 8),

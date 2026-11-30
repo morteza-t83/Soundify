@@ -393,6 +393,21 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 }
 
 class _AuthRepository implements AuthRepository {
+  @override
+  Future<Duration?> requestVerificationCode(String email) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> verifyEmail({required String email, required String code}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Duration?> register({
+    required String username,
+    required String email,
+    required String password,
+  }) => throw UnimplementedError();
+
   Future<TokenPair>? pendingRefresh;
   int refreshCalls = 0;
 
