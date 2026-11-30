@@ -120,5 +120,9 @@ class FakeRepository implements PlaylistRepository {
     required String description,
   }) => createPlaylist(name: name, description: description);
   @override
+  Future<void> addTrack(int id, String trackId) async {}
+  @override
+  Future<void> removeTrack(int id, String trackId) async {}
+  @override
   Future<void> deletePlaylist(int id) async {}
 }

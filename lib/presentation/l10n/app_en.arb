@@ -118,5 +118,10 @@
   "save": "Save",
   "noPlaylists": "No playlists yet.",
   "playlistLoadError": "Could not load playlists. Check your connection and retry.",
-  "playlistActionError": "Could not save your change. Try again."
+  "playlistActionError": "Could not save your change. Try again.",
+  "addToPlaylist": "Add to playlist",
+  "addTracks": "Add tracks",
+  "removeFromPlaylist": "Remove from playlist",
+  "alreadyInPlaylist": "This track is already in the playlist.",
+  "trackAddedToPlaylist": "Track added to playlist."
 }

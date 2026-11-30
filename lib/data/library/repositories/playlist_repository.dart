@@ -14,4 +14,6 @@ abstract interface class PlaylistRepository {
     required String description,
   });
   Future<void> deletePlaylist(int id);
+  Future<void> addTrack(int id, String trackId);
+  Future<void> removeTrack(int id, String trackId);
 }

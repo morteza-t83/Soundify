@@ -4,8 +4,9 @@ import 'package:intl/intl.dart';
 import '../../../core/models/track.dart';
 
 class TrackRow extends StatelessWidget {
-  const TrackRow({super.key, required this.track});
+  const TrackRow({super.key, required this.track, this.action});
   final Track track;
+  final Widget? action;
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -34,7 +35,10 @@ class TrackRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [Text(track.artist), Text(track.album)],
       ),
-      trailing: Text('$minutes:$seconds'),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [Text('$minutes:$seconds'), ?action],
+      ),
       isThreeLine: true,
     );
   }

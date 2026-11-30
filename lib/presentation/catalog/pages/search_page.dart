@@ -4,7 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../application/catalog/services/catalog_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../view_models/track_search_view_model.dart';
-import '../widgets/track_row.dart';
+import '../widgets/track_search_results.dart';
+import '../../library/widgets/add_to_playlist_button.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -46,46 +47,9 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
         Expanded(
-          child: ListenableBuilder(
-            listenable: _model,
-            builder: (context, _) => ListView(
-              padding: const EdgeInsets.only(bottom: 16),
-              children: [
-                for (final track in _model.tracks) TrackRow(track: track),
-                if (!_model.canSearch)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(strings.searchPrompt),
-                  )
-                else if (_model.isLoading)
-                  const Center(child: CircularProgressIndicator())
-                else if (_model.hasError) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(strings.catalogLoadError),
-                  ),
-                  Center(
-                    child: TextButton(
-                      onPressed: _model.loadMore,
-                      child: Text(strings.retry),
-                    ),
-                  ),
-                ] else ...[
-                  if (_model.tracks.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(strings.noSearchResults),
-                    ),
-                  if (_model.hasMore)
-                    Center(
-                      child: TextButton(
-                        onPressed: _model.loadMore,
-                        child: Text(strings.loadMore),
-                      ),
-                    ),
-                ],
-              ],
-            ),
+          child: TrackSearchResults(
+            model: _model,
+            actionBuilder: (track) => AddToPlaylistButton(trackId: track.id),
           ),
         ),
       ],

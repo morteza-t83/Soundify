@@ -89,6 +89,19 @@ class ApiPlaylistRepository implements PlaylistRepository {
     data: {'name': name, 'description': description},
   );
   @override
+  Future<void> addTrack(int id, String trackId) => _request<void>(
+    '/playlists/$id/tracks',
+    (_) {},
+    method: 'POST',
+    data: {'track_id': trackId},
+  );
+  @override
+  Future<void> removeTrack(int id, String trackId) => _request<void>(
+    '/playlists/$id/tracks/${Uri.encodeComponent(trackId)}',
+    (_) {},
+    method: 'DELETE',
+  );
+  @override
   Future<void> deletePlaylist(int id) =>
       _request<void>('/playlists/$id', (_) {}, method: 'DELETE');
 }
