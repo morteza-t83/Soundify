@@ -1,12 +1,55 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../application/auth/services/biometric_sign_in_service.dart';
+
 import '../../../application/auth/services/account_service.dart';
 import '../../../application/auth/services/device_security_service.dart';
 import '../../../core/models/device_security_status.dart';
 import '../../../core/models/user_profile.dart';
 
 class ProfileViewModel extends ChangeNotifier {
-  ProfileViewModel(this._accountService, this._deviceSecurity);
+  ProfileViewModel(
+    this._accountService,
+    this._deviceSecurity, [
+    this._biometrics,
+  ]);
+
+  final BiometricSignInService? _biometrics;
+  bool biometricEnabled = false;
+  bool biometricAvailable = false;
+  bool biometricBusy = false;
+  bool biometricFailed = false;
+
+  Future<void> setBiometrics(bool enabled) async {
+    if (biometricBusy || _disposed) return;
+    biometricBusy = true;
+    biometricFailed = false;
+    notifyListeners();
+    try {
+      await _biometrics?.setEnabled(enabled);
+      if (!_disposed) biometricEnabled = enabled;
+    } on Exception {
+      if (!_disposed) biometricFailed = true;
+    } finally {
+      if (!_disposed) {
+        biometricBusy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _loadBiometrics() async {
+    try {
+      final enabled = await _biometrics?.isEnabled() ?? false;
+      final available = await _biometrics?.isAvailable() ?? false;
+      if (!_disposed) {
+        biometricEnabled = enabled;
+        biometricAvailable = available;
+      }
+    } on Exception {
+      if (!_disposed) biometricFailed = true;
+    }
+  }
 
   final AccountService _accountService;
   final DeviceSecurityService _deviceSecurity;
@@ -26,7 +69,7 @@ class ProfileViewModel extends ChangeNotifier {
     _loading = true;
     _failed = false;
     notifyListeners();
-    await Future.wait([_loadProfile(), _loadDeviceStatus()]);
+    await Future.wait([_loadProfile(), _loadDeviceStatus(), _loadBiometrics()]);
     if (_disposed) return;
     _loading = false;
     notifyListeners();

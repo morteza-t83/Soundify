@@ -1,3 +1,7 @@
+import 'package:soundify/application/auth/services/biometric_sign_in_service.dart';
+import 'package:soundify/data/auth/adapters/biometric_authenticator.dart';
+import 'package:soundify/data/preferences/storage/biometric_preferences.dart';
+
 import 'package:soundify/core/models/user_profile.dart';
 
 import 'dart:async';
@@ -31,6 +35,142 @@ void main() {
       DeviceSecurityService(deviceSecurity),
     );
     addTearDown(store.dispose);
+  });
+
+  group('biometric unlock', () {
+    late _Biometrics biometrics;
+    late _Preferences preferences;
+    late SessionStore locked;
+    setUp(() {
+      biometrics = _Biometrics();
+      preferences = _Preferences();
+      storage.saved = _tokens;
+      locked = SessionStore(
+        repository,
+        storage,
+        DeviceSecurityService(deviceSecurity),
+        biometrics: BiometricSignInService(biometrics, preferences),
+      );
+      addTearDown(locked.dispose);
+    });
+    Future<PasswordSignInResult> unlock() => locked.unlockWithBiometrics(
+      reason: 'Unlock',
+      isAttemptActive: () => true,
+      confirmDeviceWarning: (_) async => false,
+    );
+
+    test(
+      'saved tokens stay locked until profile verification completes',
+      () async {
+        await locked.loadSavedSession();
+        expect(locked.isSignedIn, false);
+        expect(locked.accessToken, null);
+        final profile = Completer<UserProfile>();
+        repository.pendingProfile = profile.future;
+        final result = unlock();
+        await Future<void>.delayed(Duration.zero);
+        expect(locked.isSignedIn, false);
+        expect(locked.accessToken, 'access');
+        profile.complete(
+          UserProfile(
+            id: 1,
+            displayName: null,
+            avatarUrl: null,
+            createdAt: DateTime(2026),
+            username: 'listener',
+            email: _email,
+            isVerified: true,
+          ),
+        );
+        expect(await result, PasswordSignInResult.signedIn);
+        expect(locked.isSignedIn, true);
+      },
+    );
+
+    test('sign-out during verification prevents a late unlock', () async {
+      await locked.loadSavedSession();
+      final profile = Completer<UserProfile>();
+      repository.pendingProfile = profile.future;
+      final result = unlock();
+      await Future<void>.delayed(Duration.zero);
+      await locked.signOut();
+      profile.complete(
+        UserProfile(
+          id: 1,
+          username: 'listener',
+          email: _email,
+          displayName: null,
+          avatarUrl: null,
+          isVerified: true,
+          createdAt: DateTime(2026),
+        ),
+      );
+      expect(await result, PasswordSignInResult.cancelled);
+      expect(locked.isSignedIn, false);
+      expect(locked.canRetryBiometrics, false);
+      expect(storage.saved, null);
+    });
+
+    test(
+      'cancellation and device warning cancellation never access profile',
+      () async {
+        await locked.loadSavedSession();
+        deviceSecurity.status = DeviceSecurityStatus.rootDetected;
+        expect(await unlock(), PasswordSignInResult.cancelled);
+        expect(biometrics.prompts, 0);
+        deviceSecurity.status = DeviceSecurityStatus.noIssuesDetected;
+        biometrics.success = false;
+        expect(await unlock(), PasswordSignInResult.cancelled);
+        expect(locked.canRetryBiometrics, true);
+        expect(locked.accessToken, null);
+      },
+    );
+
+    test(
+      'temporary verification failure preserves saved session for retry',
+      () async {
+        await locked.loadSavedSession();
+        repository.profileFailure = const RequestFailure(
+          kind: RequestFailureKind.connection,
+        );
+        final result = await unlock();
+        expect(result, PasswordSignInResult.connectionFailed);
+        expect(locked.isSignedIn, false);
+        expect(locked.accessToken, null);
+        expect(storage.saved, same(_tokens));
+        expect(locked.canRetryBiometrics, true);
+      },
+    );
+
+    test('rejected verification clears saved tokens', () async {
+      await locked.loadSavedSession();
+      repository.profileFailure = const RequestFailure(
+        kind: RequestFailureKind.response,
+        statusCode: 401,
+      );
+      await unlock();
+      expect(storage.saved, null);
+      expect(locked.canRetryBiometrics, false);
+      expect(locked.isSignedIn, false);
+    });
+
+    test(
+      'disabled unavailable or missing sessions use password sign-in',
+      () async {
+        preferences.enabled = false;
+        await locked.loadSavedSession();
+        expect(locked.canRetryBiometrics, false);
+        preferences.enabled = true;
+        biometrics.available = false;
+        await locked.loadSavedSession();
+        expect(locked.canRetryBiometrics, false);
+        biometrics.available = true;
+        storage.saved = null;
+        await locked.loadSavedSession();
+        expect(locked.canRetryBiometrics, false);
+        expect(biometrics.prompts, 0);
+      },
+    );
   });
 
   test('passes the password unchanged and unlocks only after saving', () async {
@@ -468,7 +608,13 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 
 class _AuthRepository implements AuthRepository {
   @override
-  Future<UserProfile> getProfile() => throw UnimplementedError();
+  Future<UserProfile> getProfile() async {
+    if (profileFailure case final failure?) throw failure;
+    return pendingProfile!;
+  }
+
+  RequestFailure? profileFailure;
+  Future<UserProfile>? pendingProfile;
 
   @override
   Future<void> signOut(TokenPair tokens) async {}
@@ -523,6 +669,9 @@ class _AuthRepository implements AuthRepository {
 }
 
 class _TokenStorage implements SecureTokenStorage {
+  @override
+  Future<TokenPair?> read() async => saved;
+
   final saveStarted = Completer<TokenPair>();
   Future<void>? pendingSave;
   void Function()? onSave;
@@ -543,5 +692,28 @@ class _TokenStorage implements SecureTokenStorage {
     clears++;
     if (clearFailure case final failure?) throw failure;
     saved = null;
+  }
+}
+
+class _Biometrics implements BiometricAuthenticator {
+  bool available = true;
+  bool success = true;
+  int prompts = 0;
+  @override
+  Future<bool> isAvailable() async => available;
+  @override
+  Future<bool> authenticate(String reason) async {
+    prompts++;
+    return success;
+  }
+}
+
+class _Preferences extends BiometricPreferences {
+  bool enabled = true;
+  @override
+  Future<bool> isEnabled() async => enabled;
+  @override
+  Future<void> setEnabled(bool value) async {
+    enabled = value;
   }
 }

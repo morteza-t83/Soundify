@@ -207,6 +207,9 @@ class _AuthRepository implements AuthRepository {
 }
 
 class _TokenStorage implements SecureTokenStorage {
+  @override
+  Future<TokenPair?> read() async => null;
+
   final saveStarted = Completer<void>();
   Future<void>? pendingSave;
   TokenPair? savedTokens;

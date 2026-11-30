@@ -64,6 +64,16 @@ class ProfilePage extends StatelessWidget {
             strings.securitySettings,
             style: Theme.of(context).textTheme.titleLarge,
           ),
+          SwitchListTile(
+            title: Text(strings.biometricEnabled),
+            value: model.biometricEnabled,
+            onChanged: model.biometricBusy || !model.biometricAvailable
+                ? null
+                : model.setBiometrics,
+            subtitle: !model.biometricAvailable || model.biometricFailed
+                ? Text(strings.biometricUnavailable)
+                : null,
+          ),
           ListTile(
             leading: const Icon(Icons.security),
             title: Text(strings.deviceSecurityStatus),

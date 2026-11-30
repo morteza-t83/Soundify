@@ -1,5 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../application/auth/services/biometric_sign_in_service.dart';
+import '../data/auth/adapters/local_auth_biometric_authenticator.dart';
+import '../data/preferences/storage/biometric_preferences.dart';
+
 import '../application/appearance/stores/appearance_store.dart';
 import '../application/auth/services/device_security_service.dart';
 import '../application/auth/services/account_service.dart';
@@ -32,9 +36,14 @@ class AppDependencies {
       authRepository,
       const SecureTokenStorage(FlutterSecureStorage()),
       deviceSecurityService,
+      biometrics: biometricSignInService,
     );
   }
 
+  final biometricSignInService = BiometricSignInService(
+    LocalAuthBiometricAuthenticator(),
+    BiometricPreferences(),
+  );
   final onboardingService = OnboardingService(OnboardingPreferences());
   final deviceSecurityService = const DeviceSecurityService(
     AndroidDeviceSecurityChecker(),

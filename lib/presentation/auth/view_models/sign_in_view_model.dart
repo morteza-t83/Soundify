@@ -43,6 +43,33 @@ class SignInViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get canRetryBiometrics => _sessionStore.canRetryBiometrics;
+
+  Future<bool> unlockWithBiometrics(
+    String reason,
+    Future<bool> Function(DeviceSecurityStatus) confirmDeviceWarning,
+  ) async {
+    if (_disposed || _isSubmitting) return false;
+    _hasSubmitted = true;
+    _isSubmitting = true;
+    _failure = null;
+    notifyListeners();
+    final result = await _sessionStore.unlockWithBiometrics(
+      reason: reason,
+      isAttemptActive: () => !_disposed,
+      confirmDeviceWarning: confirmDeviceWarning,
+      onDeviceStatus: _updateDeviceStatus,
+    );
+    if (_disposed) return false;
+    _isSubmitting = false;
+    if (result != PasswordSignInResult.cancelled &&
+        result != PasswordSignInResult.signedIn) {
+      _failure = result;
+    }
+    notifyListeners();
+    return result == PasswordSignInResult.signedIn;
+  }
+
   Future<bool> signIn({
     required String email,
     required String password,

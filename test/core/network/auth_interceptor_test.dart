@@ -413,6 +413,9 @@ class _ControlledAdapter implements HttpClientAdapter {
 }
 
 class _TokenStorage implements SecureTokenStorage {
+  @override
+  Future<TokenPair?> read() async => null;
+
   TokenPair? saved;
   int saves = 0;
   int clears = 0;
