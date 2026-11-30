@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soundify/core/errors/request_failure.dart';
 import 'package:soundify/application/library/stores/favorites_store.dart';
 import 'package:soundify/core/models/track.dart';
+import 'package:soundify/core/models/page_result.dart';
 import 'package:soundify/data/library/repositories/favorites_repository.dart';
 
 const track = Track(
@@ -115,7 +116,7 @@ void main() {
       addTearDown(store.dispose);
       final oldRevision = store.revision;
       store.seed([track], requestRevision: oldRevision);
-      final load = store.load();
+      final load = store.loadMore();
       final change = store.setLiked('1', true);
       repository.change.complete();
       await change;
@@ -125,7 +126,9 @@ void main() {
       final unlike = store.setLiked('1', false);
       unlikeRepository.complete();
       await unlike;
-      repository.responses.single.complete([likedTrack]);
+      repository.responses.single.complete(
+        PageResult(items: [likedTrack], nextPage: null),
+      );
       await load;
       expect(store.isLiked('1'), isFalse);
       expect(store.tracks, isEmpty);
@@ -133,7 +136,7 @@ void main() {
   );
 
   test(
-    'failed load retains local likes and retries the complete list',
+    'failed initial load retains local likes and retries the first page',
     () async {
       final repository = FakeFavoritesRepository();
       final store = FavoritesStore(repository);
@@ -142,14 +145,16 @@ void main() {
       final change = store.setLiked('1', true);
       repository.change.complete();
       await change;
-      final first = store.load();
+      final first = store.loadMore();
       expect(store.isLoading, isTrue);
       repository.responses[0].completeError(StateError('offline'));
       await first;
       expect(store.hasError, isTrue);
       expect(store.tracks.single.id, '1');
-      final retry = store.load();
-      repository.responses[1].complete([likedTrack, favorite('2')]);
+      final retry = store.loadMore();
+      repository.responses[1].complete(
+        PageResult(items: [likedTrack, favorite('2')], nextPage: null),
+      );
       await retry;
       expect(store.hasError, isFalse);
       expect(store.hasLoaded, isTrue);
@@ -161,13 +166,13 @@ void main() {
     final repository = FakeFavoritesRepository();
     final store = FavoritesStore(repository);
     addTearDown(store.dispose);
-    final load = store.load();
+    final load = store.loadMore();
     repository.responses[0].completeError(StateError('offline'));
     await load;
     expect(store.hasError, isTrue);
     expect(store.hasLoaded, isFalse);
-    final retry = store.load();
-    repository.responses[1].complete([]);
+    final retry = store.loadMore();
+    repository.responses[1].complete(PageResult(items: [], nextPage: null));
     await retry;
     expect(store.hasLoaded, isTrue);
     expect(store.hasError, isFalse);
@@ -183,11 +188,13 @@ void main() {
       final oldRevision = store.revision;
       store.seed([track], requestRevision: oldRevision);
       final change = store.setLiked('1', true);
-      final load = store.load();
+      final load = store.loadMore();
       store.clear();
       store.seed([likedTrack], requestRevision: oldRevision);
       repository.change.completeError(StateError('old session'));
-      repository.responses[0].complete([likedTrack]);
+      repository.responses[0].complete(
+        PageResult(items: [likedTrack], nextPage: null),
+      );
       await Future.wait([change, load]);
       expect(store.isLiked('1'), isFalse);
       expect(store.isPending('1'), isFalse);
@@ -197,29 +204,122 @@ void main() {
     },
   );
   test(
-    'confirmed unlike keeps the complete list loaded without another request',
+    'confirmed unlike after the final page does not offer more tracks',
     () async {
       final repository = FakeFavoritesRepository();
       final store = FavoritesStore(repository);
       addTearDown(store.dispose);
-      final first = store.load();
-      await store.load();
+      final first = store.loadMore();
+      await store.loadMore();
       expect(repository.responses, hasLength(1));
-      repository.responses[0].complete([
-        likedTrack,
-        favorite('2'),
-        favorite('3'),
-      ]);
+      repository.responses[0].complete(
+        PageResult(
+          items: [likedTrack, favorite('2'), favorite('3')],
+          nextPage: null,
+        ),
+      );
       await first;
       final unlike = store.setLiked('1', false);
       repository.change.complete();
       await unlike;
       expect(store.tracks.map((track) => track.id), ['2', '3']);
       expect(store.hasLoaded, isTrue);
-      await store.load();
+      expect(store.hasMore, isFalse);
+      repository.change = Completer<void>();
+      final likeAgain = store.setLiked('1', true);
+      repository.change.complete();
+      await likeAgain;
+      expect(store.hasMore, isFalse);
+      await store.loadMore();
       expect(repository.responses, hasLength(1));
     },
   );
+
+  test(
+    'load more appends tracks once and hides after the final page',
+    () async {
+      final repository = FakeFavoritesRepository();
+      final store = FavoritesStore(repository);
+      addTearDown(store.dispose);
+      expect(store.hasMore, isFalse);
+      final first = store.loadMore();
+      repository.responses[0].complete(
+        PageResult(items: [likedTrack], nextPage: 2),
+      );
+      await first;
+      expect(store.tracks.map((track) => track.id), ['1']);
+      expect(store.hasMore, isTrue);
+      expect(repository.pages, [1]);
+      final more = store.loadMore();
+      await store.loadMore();
+      expect(repository.pages, [1, 2]);
+      repository.responses[1].complete(
+        PageResult(items: [likedTrack, favorite('2')], nextPage: null),
+      );
+      await more;
+      expect(store.tracks.map((track) => track.id), ['1', '2']);
+      expect(store.hasMore, isFalse);
+      await store.loadMore();
+      expect(repository.pages, [1, 2]);
+    },
+  );
+
+  test(
+    'later page failure retains tracks and retries the failed page',
+    () async {
+      final repository = FakeFavoritesRepository();
+      final store = FavoritesStore(repository);
+      addTearDown(store.dispose);
+      final first = store.loadMore();
+      repository.responses[0].complete(
+        PageResult(items: [likedTrack], nextPage: 2),
+      );
+      await first;
+      final more = store.loadMore();
+      repository.responses[1].completeError(StateError('offline'));
+      await more;
+      expect(store.tracks.single.id, '1');
+      expect(store.hasError, isTrue);
+      expect(store.hasMore, isTrue);
+      final retry = store.loadMore();
+      expect(repository.pages, [1, 2, 2]);
+      repository.responses[2].complete(
+        PageResult(items: [favorite('2')], nextPage: null),
+      );
+      await retry;
+      expect(store.tracks.map((track) => track.id), ['1', '2']);
+      expect(store.hasError, isFalse);
+      expect(store.hasMore, isFalse);
+    },
+  );
+
+  test('unliking with more pages reloads the prefix on demand without skipping tracks', () async {
+    final repository = FakeFavoritesRepository();
+    final store = FavoritesStore(repository);
+    addTearDown(store.dispose);
+    final first = store.loadMore();
+    repository.responses[0].complete(
+      PageResult(items: [likedTrack, favorite('2')], nextPage: 2),
+    );
+    await first;
+    final unlike = store.setLiked('1', false);
+    repository.change.complete();
+    await unlike;
+    expect(store.hasMore, isTrue);
+    expect(repository.pages, [1]);
+    final more = store.loadMore();
+    repository.responses[1].complete(
+      PageResult(items: [favorite('2'), favorite('3')], nextPage: 2),
+    );
+    await Future<void>.value();
+    expect(repository.pages, [1, 1, 2]);
+    repository.responses[2].complete(
+      PageResult(items: [favorite('4')], nextPage: null),
+    );
+    await more;
+    expect(store.tracks.map((track) => track.id), ['2', '3', '4']);
+    expect(store.hasMore, isFalse);
+  });
 
   test(
     'disposed session ignores late catalog and mutation responses',
@@ -241,7 +341,8 @@ void main() {
 class FakeFavoritesRepository implements FavoritesRepository {
   Completer<void> change = Completer<void>();
   int changes = 0;
-  final responses = <Completer<List<Track>>>[];
+  final pages = <int>[];
+  final responses = <Completer<PageResult<Track>>>[];
   @override
   Future<void> setLiked(String trackId, bool liked) {
     changes++;
@@ -249,8 +350,9 @@ class FakeFavoritesRepository implements FavoritesRepository {
   }
 
   @override
-  Future<List<Track>> listFavorites() {
-    final response = Completer<List<Track>>();
+  Future<PageResult<Track>> listFavorites({int page = 1}) {
+    pages.add(page);
+    final response = Completer<PageResult<Track>>();
     responses.add(response);
     return response.future;
   }

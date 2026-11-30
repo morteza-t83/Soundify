@@ -15,6 +15,9 @@ class FavoritesStore extends ChangeNotifier {
   int _revision = 0;
   int _session = 0;
   bool _disposed = false;
+  int? _nextPage = 1;
+  bool _reloadPages = false;
+  bool get hasMore => hasLoaded && _nextPage != null;
   bool isLoading = false;
   bool hasError = false;
   bool hasLoaded = false;
@@ -51,8 +54,10 @@ class FavoritesStore extends ChangeNotifier {
       _ids.insert(0, id);
     }
     notifyListeners();
+    var confirmed = false;
     try {
       await _repository.setLiked(id, liked);
+      confirmed = true;
     } catch (error) {
       if (_disposed || session != _session) return;
       if (!(liked &&
@@ -62,8 +67,10 @@ class FavoritesStore extends ChangeNotifier {
         _liked[id] = previous;
         rethrow;
       }
+      confirmed = true;
     } finally {
       if (!_disposed && session == _session) {
+        if (confirmed && hasMore) _reloadPages = true;
         _changedAt[id] = ++_revision;
         _pending.remove(id);
         notifyListeners();
@@ -71,21 +78,31 @@ class FavoritesStore extends ChangeNotifier {
     }
   }
 
-  Future<void> load() async {
-    if (_disposed || isLoading || hasLoaded) return;
+  Future<void> loadMore() async {
+    if (_disposed || isLoading || _nextPage == null) return;
     final session = _session;
     final requestRevision = revision;
     isLoading = true;
     hasError = false;
     notifyListeners();
     try {
-      final tracks = await _repository.listFavorites();
-      if (_disposed || session != _session) {
-        return;
-      }
-      seed(tracks, requestRevision: requestRevision);
-      for (final track in tracks) {
-        if (!_ids.contains(track.id)) _ids.add(track.id);
+      final targetPage = _nextPage!;
+      var pageNumber = _reloadPages ? 1 : targetPage;
+      final tracks = <Track>[];
+      while (true) {
+        final page = await _repository.listFavorites(page: pageNumber);
+        if (_disposed || session != _session) return;
+        tracks.addAll(page.items);
+        if (page.nextPage == null || page.nextPage! > targetPage) {
+          seed(tracks, requestRevision: requestRevision);
+          for (final track in tracks) {
+            if (!_ids.contains(track.id)) _ids.add(track.id);
+          }
+          _nextPage = page.nextPage;
+          _reloadPages = revision != requestRevision;
+          break;
+        }
+        pageNumber = page.nextPage!;
       }
       hasLoaded = true;
     } catch (_) {
@@ -108,6 +125,8 @@ class FavoritesStore extends ChangeNotifier {
     _changedAt.clear();
     _pending.clear();
     _ids.clear();
+    _nextPage = 1;
+    _reloadPages = false;
     hasLoaded = false;
     isLoading = false;
     hasError = false;
