@@ -1,0 +1,29 @@
+import '../../../core/models/track.dart';
+
+enum PlaybackPhase { loading, ready, completed, failed }
+
+class PlaybackEvent {
+  const PlaybackEvent({
+    required this.requestId,
+    required this.phase,
+    this.playing = false,
+    this.position = Duration.zero,
+    this.duration,
+  });
+
+  final int requestId;
+  final PlaybackPhase phase;
+  final bool playing;
+  final Duration position;
+  final Duration? duration;
+}
+
+abstract interface class PlaybackEngine {
+  Stream<PlaybackEvent> get events;
+  Future<void> load(Track track, {required int requestId});
+  Future<void> play();
+  Future<void> pause();
+  Future<void> seek(Duration position);
+  Future<void> stop();
+  Future<void> dispose();
+}

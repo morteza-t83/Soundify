@@ -1,3 +1,5 @@
+import '../../../application/playback/stores/playback_store.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -37,6 +39,10 @@ class _FavoritesTabState extends State<FavoritesTab> {
           for (final track in store.tracks)
             TrackRow(
               track: track,
+              onTap: () => context.read<PlaybackStore>().playQueue(
+                store.tracks,
+                startIndex: store.tracks.indexOf(track),
+              ),
               action: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

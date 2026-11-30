@@ -1,3 +1,4 @@
+import '../../../application/playback/stores/playback_store.dart';
 import '../../library/widgets/like_button.dart';
 
 import 'package:flutter/material.dart';
@@ -70,6 +71,10 @@ class _CatalogSection extends StatelessWidget {
           for (final track in state.tracks)
             TrackRow(
               track: track,
+              onTap: () => context.read<PlaybackStore>().playQueue(
+                state.tracks,
+                startIndex: state.tracks.indexOf(track),
+              ),
               action: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

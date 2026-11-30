@@ -11,8 +11,10 @@ class TrackSearchResults extends StatelessWidget {
     super.key,
     required this.model,
     required this.actionBuilder,
+    this.onTrackTap,
   });
   final TrackSearchViewModel model;
+  final ValueChanged<Track>? onTrackTap;
   final Widget Function(Track) actionBuilder;
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,11 @@ class TrackSearchResults extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 16),
           children: [
             for (final track in model.tracks)
-              TrackRow(track: track, action: actionBuilder(track)),
+              TrackRow(
+                track: track,
+                action: actionBuilder(track),
+                onTap: onTrackTap == null ? null : () => onTrackTap!(track),
+              ),
             if (!model.canSearch)
               Padding(
                 padding: const EdgeInsets.all(16),

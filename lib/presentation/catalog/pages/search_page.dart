@@ -1,3 +1,4 @@
+import '../../../application/playback/stores/playback_store.dart';
 import '../../library/widgets/like_button.dart';
 
 import 'package:flutter/material.dart';
@@ -51,6 +52,10 @@ class _SearchPageState extends State<SearchPage> {
         Expanded(
           child: TrackSearchResults(
             model: _model,
+            onTrackTap: (track) => context.read<PlaybackStore>().playQueue(
+              _model.tracks,
+              startIndex: _model.tracks.indexOf(track),
+            ),
             actionBuilder: (track) => Row(
               mainAxisSize: MainAxisSize.min,
               children: [

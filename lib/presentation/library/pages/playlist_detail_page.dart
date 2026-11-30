@@ -1,3 +1,4 @@
+import '../../../application/playback/stores/playback_store.dart';
 import '../../../application/catalog/services/catalog_service.dart';
 
 import 'package:flutter/material.dart';
@@ -100,6 +101,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 for (final track in detail.tracks)
                   TrackRow(
                     track: track,
+                    onTap: () => context.read<PlaybackStore>().playQueue(
+                      detail.tracks,
+                      startIndex: detail.tracks.indexOf(track),
+                    ),
                     action: IconButton(
                       tooltip: s.removeFromPlaylist,
                       icon: const Icon(Icons.playlist_remove),
