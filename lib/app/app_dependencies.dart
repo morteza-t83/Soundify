@@ -2,6 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../application/appearance/stores/appearance_store.dart';
 import '../application/auth/services/device_security_service.dart';
+import '../application/auth/services/account_service.dart';
 import '../application/auth/stores/session_store.dart';
 import '../application/onboarding/services/onboarding_service.dart';
 import '../core/network/dio_client.dart';
@@ -25,8 +26,10 @@ class AppDependencies {
       refreshAccessToken: (token) => sessionStore.refreshAccessToken(token),
       readSessionVersion: () => sessionStore.sessionVersion,
     );
+    final authRepository = ApiAuthRepository(_apiClient);
+    accountService = AccountService(authRepository);
     sessionStore = SessionStore(
-      ApiAuthRepository(_apiClient),
+      authRepository,
       const SecureTokenStorage(FlutterSecureStorage()),
       deviceSecurityService,
     );
@@ -41,6 +44,7 @@ class AppDependencies {
     AppLocalizations.supportedLocales,
   );
   late final SessionStore sessionStore;
+  late final AccountService accountService;
   late final DioClient _apiClient;
 
   void dispose() {

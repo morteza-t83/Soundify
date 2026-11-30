@@ -3,9 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../application/appearance/stores/appearance_store.dart';
 import '../../application/auth/services/device_security_service.dart';
+import '../../application/auth/services/account_service.dart';
 import '../../application/auth/stores/session_store.dart';
 import '../../application/onboarding/services/onboarding_service.dart';
 import '../../presentation/auth/pages/sign_in_page.dart';
+import '../../presentation/auth/pages/registration_page.dart';
+import '../../presentation/auth/pages/email_verification_page.dart';
+import '../../presentation/auth/view_models/email_verification_view_model.dart';
 import '../../presentation/auth/view_models/sign_in_view_model.dart';
 import '../../presentation/catalog/pages/home_page.dart';
 import '../../presentation/onboarding/pages/onboarding_page.dart';
@@ -22,6 +26,8 @@ class AppRouter {
   static const _onboarding = '/onboarding';
   static const _signIn = '/sign-in';
   static const _home = '/home';
+  static const _registration = '/registration';
+  static const _verification = '/email-verification';
 
   final AppearanceStore _appearanceStore;
   final OnboardingService _onboardingService;
@@ -57,6 +63,34 @@ class AppRouter {
         );
       case _signIn:
         builder = _buildSignIn;
+      case _registration:
+        builder = (context) => RegistrationPage(
+          onRegistered: (email, delay) => Navigator.of(context)
+              .pushReplacementNamed(
+                _verification,
+                arguments: EmailVerificationArguments(
+                  email,
+                  resendDelay: delay,
+                ),
+              ),
+        );
+      case _verification:
+        final arguments = settings.arguments;
+        if (arguments is! EmailVerificationArguments) {
+          return generateRoute(const RouteSettings(name: _signIn));
+        }
+        builder = (context) => ChangeNotifierProvider(
+          create: (context) => EmailVerificationViewModel(
+            context.read<AccountService>(),
+            email: arguments.email,
+            initialResendDelay: arguments.resendDelay,
+          ),
+          child: EmailVerificationPage(
+            onReturnToSignIn: () =>
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil(_signIn, (_) => false),
+          ),
+        );
       case _home:
         builder = (_) => Selector<SessionStore, bool>(
           selector: (_, store) => store.isSignedIn,
@@ -77,7 +111,13 @@ class AppRouter {
       context.read<SessionStore>(),
       context.read<DeviceSecurityService>(),
     ),
-    child: SignInPage(onSignedIn: () => _replaceCurrentRoute(context, _home)),
+    child: SignInPage(
+      onSignedIn: () => _replaceCurrentRoute(context, _home),
+      onRegister: () => Navigator.of(context).pushNamed(_registration),
+      onVerificationRequired: (email) => Navigator.of(
+        context,
+      ).pushNamed(_verification, arguments: EmailVerificationArguments(email)),
+    ),
   );
 
   void _replaceCurrentRoute(BuildContext context, String destination) {
@@ -85,4 +125,14 @@ class AppRouter {
       Navigator.of(context).pushReplacementNamed<void, void>(destination);
     }
   }
+}
+
+class EmailVerificationArguments {
+  const EmailVerificationArguments(
+    this.email, {
+    this.resendDelay = Duration.zero,
+  });
+
+  final String email;
+  final Duration resendDelay;
 }

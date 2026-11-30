@@ -28,5 +28,31 @@ void main() {
 
     signedIn = true;
     expect(router.generateRoute(home)?.settings.name, '/home');
+    expect(
+      router
+          .generateRoute(const RouteSettings(name: '/registration'))
+          ?.settings
+          .name,
+      '/registration',
+    );
+    expect(
+      router
+          .generateRoute(const RouteSettings(name: '/email-verification'))
+          ?.settings
+          .name,
+      '/sign-in',
+    );
+    final verification = router.generateRoute(
+      const RouteSettings(
+        name: '/email-verification',
+        arguments: EmailVerificationArguments('listener@example.com'),
+      ),
+    );
+    expect(verification?.settings.name, '/email-verification');
+    expect(
+      (verification?.settings.arguments as EmailVerificationArguments)
+          .resendDelay,
+      Duration.zero,
+    );
   });
 }

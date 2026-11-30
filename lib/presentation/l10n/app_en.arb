@@ -35,5 +35,30 @@
   "deviceSecurityUnavailable": "Device security status is unavailable.",
   "cancel": "Cancel",
   "proceed": "Proceed",
-  "home": "Home"
+  "home": "Home",
+  "register": "Create account",
+  "registering": "Creating account…",
+  "username": "Username",
+  "usernameRequired": "Enter a username.",
+  "passwordTooShort": "Use at least eight characters.",
+  "emailAlreadyExists": "This email is already registered. Sign in instead.",
+  "usernameAlreadyExists": "This username is taken. Choose another.",
+  "registrationError": "Could not create your account. Try again.",
+  "verifyEmail": "Verify email",
+  "verificationInstructions": "Enter your six-digit email code, or request a new one.",
+  "verificationCode": "Verification code",
+  "sixDigitCodeRequired": "Enter the six-digit code.",
+  "invalidVerificationCode": "The code is incorrect. Try again.",
+  "freshCodeRequired": "This code has expired or has no attempts left. Request a fresh code.",
+  "codeRateLimited": "Please wait before requesting another code.",
+  "verificationError": "Could not complete this action. Try again.",
+  "emailVerified": "Email verified. Sign in with your password to continue.",
+  "pleaseWait": "Please wait…",
+  "resendCode": "Send a new code",
+  "resendIn": "Resend in {seconds} seconds",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  }
 }
