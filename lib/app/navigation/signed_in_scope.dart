@@ -10,9 +10,11 @@ class SignedInScope extends StatefulWidget {
     super.key,
     required this.onOpenProfile,
     required this.onOpenPlaylist,
+    required this.onOpenPlayer,
   });
 
   final VoidCallback onOpenProfile;
+  final VoidCallback onOpenPlayer;
   final ValueChanged<int> onOpenPlaylist;
 
   @override
@@ -25,6 +27,7 @@ class _SignedInScopeState extends State<SignedInScope> {
   @override
   Widget build(BuildContext context) => SignedInShell(
     selectedIndex: _selectedIndex,
+    onOpenPlayer: widget.onOpenPlayer,
     onTabSelected: (index) => setState(() => _selectedIndex = index),
     onOpenProfile: widget.onOpenProfile,
     pages: [

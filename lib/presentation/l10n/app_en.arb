@@ -130,5 +130,12 @@
   "favoritesLoadError": "Could not load favorites. Check your connection and try again.",
   "noFavorites": "Your liked tracks will appear here.",
   "trackDetails": "Track details",
-  "trackDetailsLoadError": "Could not load track details. Check your connection and try again."
+  "trackDetailsLoadError": "Could not load track details. Check your connection and try again.",
+  "nowPlaying": "Now playing",
+  "noTrackPlaying": "Choose a track to start listening.",
+  "play": "Play",
+  "pause": "Pause",
+  "previousTrack": "Previous track",
+  "nextTrack": "Next track",
+  "playbackError": "Could not play this track. Try again."
 }

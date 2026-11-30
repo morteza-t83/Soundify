@@ -1,3 +1,5 @@
+import '../../presentation/playback/pages/full_screen_player_page.dart';
+import '../../presentation/navigation/widgets/signed_in_player_shell.dart';
 import '../../application/playback/stores/playback_store.dart';
 import '../../application/library/stores/favorites_store.dart';
 import '../../application/catalog/services/catalog_service.dart';
@@ -71,7 +73,10 @@ class AppRouter {
   Route<void>? generateRoute(RouteSettings settings) {
     final name = settings.name;
     final destination =
-        (name == _home || name == _profile || name == '/playlist') &&
+        (name == _home ||
+                name == _profile ||
+                name == '/playlist' ||
+                name == '/player') &&
             !_isSignedIn()
         ? _signIn
         : name;
@@ -128,6 +133,7 @@ class AppRouter {
       case _home:
         builder = (context) => _guard(
           SignedInScope(
+            onOpenPlayer: () => Navigator.of(context).pushNamed('/player'),
             onOpenProfile: () => Navigator.of(context).pushNamed(_profile),
             onOpenPlaylist: (id) =>
                 Navigator.of(context).pushNamed('/playlist', arguments: id),
@@ -136,16 +142,26 @@ class AppRouter {
       case '/playlist':
         final id = settings.arguments;
         if (id is! int) return null;
-        builder = (_) => _guard(PlaylistDetailPage(id: id));
+        builder = (context) => _guard(
+          SignedInPlayerShell(
+            onOpenPlayer: () => Navigator.of(context).pushNamed('/player'),
+            child: PlaylistDetailPage(id: id),
+          ),
+        );
+      case '/player':
+        builder = (_) => _guard(const FullScreenPlayerPage());
       case _profile:
-        builder = (_) => _guard(
-          ChangeNotifierProvider(
-            create: (context) => ProfileViewModel(
-              context.read<AccountService>(),
-              context.read<DeviceSecurityService>(),
-              context.read<BiometricSignInService>(),
-            )..load(),
-            child: const ProfilePage(),
+        builder = (context) => _guard(
+          SignedInPlayerShell(
+            onOpenPlayer: () => Navigator.of(context).pushNamed('/player'),
+            child: ChangeNotifierProvider(
+              create: (context) => ProfileViewModel(
+                context.read<AccountService>(),
+                context.read<DeviceSecurityService>(),
+                context.read<BiometricSignInService>(),
+              )..load(),
+              child: const ProfilePage(),
+            ),
           ),
         );
       default:
