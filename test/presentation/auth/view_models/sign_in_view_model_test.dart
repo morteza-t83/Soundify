@@ -1,3 +1,5 @@
+import 'package:soundify/core/models/user_profile.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -154,6 +156,12 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 }
 
 class _AuthRepository implements AuthRepository {
+  @override
+  Future<UserProfile> getProfile() => throw UnimplementedError();
+
+  @override
+  Future<void> signOut(TokenPair tokens) async {}
+
   @override
   Future<Duration?> requestPasswordReset(String email) =>
       throw UnimplementedError();

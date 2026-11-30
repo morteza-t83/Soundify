@@ -2,16 +2,36 @@ import 'package:dio/dio.dart';
 
 import '../../../core/errors/request_failure.dart';
 import '../../../core/models/token_pair.dart';
+import '../../../core/models/user_profile.dart';
+import '../../../core/network/auth_interceptor.dart';
 import '../../../core/network/dio_client.dart';
 import '../dtos/token_pair_dto.dart';
 import '../dtos/code_delivery_dto.dart';
 import '../mappers/token_pair_mapper.dart';
+import '../dtos/user_profile_dto.dart';
+import '../mappers/user_profile_mapper.dart';
 import 'auth_repository.dart';
 
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(this._client);
 
   final DioClient _client;
+
+  @override
+  Future<UserProfile> getProfile() async {
+    final response = await _client.request<Object?>(
+      '/users/me',
+      options: Options(extra: {AuthInterceptor.requiresAuthKey: true}),
+    );
+    try {
+      return mapUserProfile(UserProfileDto.fromJson(response.data));
+    } on FormatException {
+      throw RequestFailure(
+        kind: RequestFailureKind.unexpected,
+        statusCode: response.statusCode,
+      );
+    }
+  }
 
   @override
   Future<Duration?> register({
@@ -108,5 +128,17 @@ class ApiAuthRepository implements AuthRepository {
         statusCode: response.statusCode,
       );
     }
+  }
+
+  @override
+  Future<void> signOut(TokenPair tokens) async {
+    await _client.request<Object?>(
+      '/auth/logout',
+      data: {'refresh': tokens.refreshToken},
+      options: Options(
+        method: 'POST',
+        headers: {'authorization': 'Bearer ${tokens.accessToken}'},
+      ),
+    );
   }
 }

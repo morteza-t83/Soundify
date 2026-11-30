@@ -1,7 +1,16 @@
+import 'package:soundify/core/models/user_profile.dart';
 import 'package:soundify/core/models/token_pair.dart';
 import 'package:soundify/data/auth/repositories/auth_repository.dart';
 
 class AccountRepositoryFake implements AuthRepository {
+  @override
+  Future<UserProfile> getProfile() => pendingProfile!;
+
+  Future<UserProfile>? pendingProfile;
+
+  @override
+  Future<void> signOut(TokenPair tokens) async {}
+
   @override
   Future<Duration?> requestPasswordReset(String email) =>
       requestVerificationCode(email);

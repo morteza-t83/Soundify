@@ -25,9 +25,23 @@ void main() {
     const home = RouteSettings(name: '/home');
 
     expect(router.generateRoute(home)?.settings.name, '/sign-in');
+    expect(
+      router
+          .generateRoute(const RouteSettings(name: '/profile'))
+          ?.settings
+          .name,
+      '/sign-in',
+    );
 
     signedIn = true;
     expect(router.generateRoute(home)?.settings.name, '/home');
+    expect(
+      router
+          .generateRoute(const RouteSettings(name: '/profile'))
+          ?.settings
+          .name,
+      '/profile',
+    );
     expect(
       router
           .generateRoute(const RouteSettings(name: '/registration'))

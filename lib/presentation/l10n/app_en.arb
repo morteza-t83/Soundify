@@ -69,5 +69,21 @@
   "requestRecoveryCode": "Send recovery code",
   "recoveryInstructions": "Enter the recovery code from your email and a new password.",
   "passwordResetSuccess": "Password reset. Sign in with your new password.",
-  "recoveryAccountNotFound": "No active account was found for this email."
+  "recoveryAccountNotFound": "No active account was found for this email.",
+  "search": "Search",
+  "library": "Library",
+  "profile": "Profile",
+  "accountInformation": "Account information",
+  "displayName": "Display name",
+  "emailVerificationStatus": "Email verification",
+  "verified": "Verified",
+  "notVerified": "Not verified",
+  "securitySettings": "Security settings",
+  "deviceSecurityStatus": "Device security status",
+  "signOut": "Sign out",
+  "profileLoadError": "Could not load your account. Check your connection and try again.",
+  "signOutStorageError": "Signed out, but saved credentials could not be removed. Try signing in and signing out again.",
+  "rootStatusDetected": "Signs of root access were detected.",
+  "emulatorStatusDetected": "This device appears to be an emulator.",
+  "rootAndEmulatorStatusDetected": "Root access and emulation were detected."
 }
