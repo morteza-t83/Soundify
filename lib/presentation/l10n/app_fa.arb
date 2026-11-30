@@ -104,5 +104,19 @@
   "loadMore": "نمایش بیشتر",
   "searchHint": "عنوان، هنرمند یا آلبوم",
   "searchPrompt": "عبارت جست‌وجو را وارد کنید.",
-  "noSearchResults": "آهنگی پیدا نشد."
+  "noSearchResults": "آهنگی پیدا نشد.",
+  "playlists": "فهرست‌های پخش",
+  "favorites": "علاقه‌مندی‌ها",
+  "favoritesPending": "آهنگ‌های مورد علاقه اینجا نمایش داده می‌شوند.",
+  "createPlaylist": "ساخت فهرست پخش",
+  "editPlaylist": "ویرایش فهرست پخش",
+  "deletePlaylist": "حذف فهرست پخش",
+  "deletePlaylistConfirmation": "این فهرست پخش حذف شود؟",
+  "playlistName": "نام",
+  "playlistDescription": "توضیحات",
+  "playlistNameRequired": "نام فهرست پخش را وارد کنید.",
+  "save": "ذخیره",
+  "noPlaylists": "هنوز فهرست پخشی ندارید.",
+  "playlistLoadError": "فهرست‌های پخش بارگیری نشدند. اتصال را بررسی و دوباره تلاش کنید.",
+  "playlistActionError": "تغییر ذخیره نشد. دوباره تلاش کنید."
 }
