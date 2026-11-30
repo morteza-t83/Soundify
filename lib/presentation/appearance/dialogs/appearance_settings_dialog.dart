@@ -24,6 +24,12 @@ class AppearanceSettingsDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final store = context.watch<AppearanceStore>();
+    String themeLabel(AppearanceTheme theme) => switch (theme) {
+      AppearanceTheme.system => strings.themeSystem,
+      AppearanceTheme.light => strings.themeLight,
+      AppearanceTheme.dark => strings.themeDark,
+    };
+
     return AlertDialog(
       title: Text(strings.appearanceSettings),
       content: Column(
@@ -37,27 +43,30 @@ class AppearanceSettingsDialog extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          InputDecorator(
-            decoration: InputDecoration(labelText: strings.theme),
-            child: DropdownButton<AppearanceTheme>(
-              value: store.theme,
-              isExpanded: true,
-              items: [
-                for (final theme in AppearanceTheme.values)
-                  DropdownMenuItem(
-                    value: theme,
-                    child: Text(switch (theme) {
-                      AppearanceTheme.system => strings.themeSystem,
-                      AppearanceTheme.light => strings.themeLight,
-                      AppearanceTheme.dark => strings.themeDark,
-                    }),
-                  ),
-              ],
-              onChanged: store.isSavingTheme
-                  ? null
-                  : (theme) {
-                      if (theme != null) _setTheme(context, theme);
-                    },
+          PopupMenuButton<AppearanceTheme>(
+            enabled: !store.isSavingTheme,
+            position: PopupMenuPosition.under,
+            tooltip: strings.theme,
+            onSelected: (theme) => _setTheme(context, theme),
+            itemBuilder: (_) => [
+              for (final theme in AppearanceTheme.values)
+                CheckedPopupMenuItem(
+                  value: theme,
+                  checked: theme == store.theme,
+                  child: Text(themeLabel(theme)),
+                ),
+            ],
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: strings.theme,
+                enabled: !store.isSavingTheme,
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: Text(themeLabel(store.theme))),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
             ),
           ),
         ],
