@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../../application/catalog/services/catalog_service.dart';
 import '../../../application/library/services/playlist_service.dart';
@@ -8,7 +7,12 @@ import '../../catalog/widgets/track_search_results.dart';
 import '../../l10n/app_localizations.dart';
 
 class PlaylistTrackPickerDialog extends StatefulWidget {
-  const PlaylistTrackPickerDialog({super.key, required this.onAdd});
+  const PlaylistTrackPickerDialog({
+    super.key,
+    required this.onAdd,
+    required this.catalogService,
+  });
+  final CatalogService catalogService;
   final Future<PlaylistTrackAddition> Function(String) onAdd;
   @override
   State<PlaylistTrackPickerDialog> createState() =>
@@ -16,7 +20,7 @@ class PlaylistTrackPickerDialog extends StatefulWidget {
 }
 
 class _PlaylistTrackPickerDialogState extends State<PlaylistTrackPickerDialog> {
-  late final _search = TrackSearchViewModel(context.read<CatalogService>());
+  late final _search = TrackSearchViewModel(widget.catalogService);
   bool _saving = false;
   String? _message;
   @override

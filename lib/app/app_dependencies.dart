@@ -1,3 +1,5 @@
+import '../application/library/stores/favorites_store.dart';
+import '../data/library/repositories/api_favorites_repository.dart';
 import '../application/library/services/playlist_service.dart';
 import '../data/library/repositories/api_playlist_repository.dart';
 import '../application/catalog/services/catalog_service.dart';
@@ -38,13 +40,13 @@ class AppDependencies {
     final authRepository = ApiAuthRepository(_apiClient);
     accountService = AccountService(authRepository);
     playlistService = PlaylistService(ApiPlaylistRepository(_apiClient));
-    catalogService = CatalogService(ApiCatalogRepository(_apiClient));
     sessionStore = SessionStore(
       authRepository,
       const SecureTokenStorage(FlutterSecureStorage()),
       deviceSecurityService,
       biometrics: biometricSignInService,
     );
+    sessionStore.addListener(_sessionChanged);
   }
 
   final biometricSignInService = BiometricSignInService(
@@ -62,10 +64,33 @@ class AppDependencies {
   late final SessionStore sessionStore;
   late final AccountService accountService;
   late final PlaylistService playlistService;
-  late final CatalogService catalogService;
+  FavoritesStore? _favoritesStore;
+  CatalogService? _catalogService;
+  FavoritesStore get favoritesStore {
+    if (!sessionStore.isSignedIn) throw StateError('No signed-in session');
+    return _favoritesStore ??= FavoritesStore(
+      ApiFavoritesRepository(_apiClient),
+    );
+  }
+
+  CatalogService get catalogService => _catalogService ??= CatalogService(
+    ApiCatalogRepository(_apiClient),
+    favorites: favoritesStore,
+  );
+  void _sessionChanged() {
+    if (!sessionStore.isSignedIn) {
+      _favoritesStore?.clear();
+      _favoritesStore?.dispose();
+      _favoritesStore = null;
+      _catalogService = null;
+    }
+  }
+
   late final DioClient _apiClient;
 
   void dispose() {
+    sessionStore.removeListener(_sessionChanged);
+    _favoritesStore?.dispose();
     appearanceStore.dispose();
     sessionStore.dispose();
     _apiClient.close();

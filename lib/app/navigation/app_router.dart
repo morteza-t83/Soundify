@@ -1,3 +1,5 @@
+import '../../application/library/stores/favorites_store.dart';
+import '../../application/catalog/services/catalog_service.dart';
 import '../../presentation/library/pages/playlist_detail_page.dart';
 
 import 'package:flutter/material.dart';
@@ -28,6 +30,8 @@ class AppRouter {
     required this._appearanceStore,
     required this._onboardingService,
     required this._isSignedIn,
+    required this._readFavoritesStore,
+    required this._readCatalogService,
   });
 
   static const _onboarding = '/onboarding';
@@ -40,6 +44,8 @@ class AppRouter {
   final AppearanceStore _appearanceStore;
   final OnboardingService _onboardingService;
   final bool Function() _isSignedIn;
+  final FavoritesStore Function() _readFavoritesStore;
+  final CatalogService Function() _readCatalogService;
 
   List<Route<void>> initialRoutes(String _) => [
     MaterialPageRoute<void>(
@@ -150,7 +156,15 @@ class AppRouter {
 
   Widget _guard(Widget child) => Selector<SessionStore, bool>(
     selector: (_, store) => store.isSignedIn,
-    builder: (context, signedIn, _) => signedIn ? child : _buildSignIn(context),
+    builder: (context, signedIn, _) => signedIn
+        ? MultiProvider(
+            providers: [
+              ChangeNotifierProvider.value(value: _readFavoritesStore()),
+              Provider.value(value: _readCatalogService()),
+            ],
+            child: child,
+          )
+        : _buildSignIn(context),
   );
 
   Widget _buildSignIn(BuildContext context) => ChangeNotifierProvider(

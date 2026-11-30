@@ -1,3 +1,5 @@
+import '../../library/widgets/like_button.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -68,7 +70,13 @@ class _CatalogSection extends StatelessWidget {
           for (final track in state.tracks)
             TrackRow(
               track: track,
-              action: AddToPlaylistButton(trackId: track.id),
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LikeButton(trackId: track.id),
+                  AddToPlaylistButton(trackId: track.id),
+                ],
+              ),
             ),
           if (state.isLoading)
             const Center(child: CircularProgressIndicator())

@@ -1,3 +1,5 @@
+import '../widgets/favorites_tab.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -148,25 +150,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     ),
                   ),
                 ),
-                AppScrollbar(
-                  builder: (context, scrollController) => LayoutBuilder(
-                    builder: (context, constraints) => SingleChildScrollView(
-                      controller: scrollController,
-                      primary: false,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight,
-                        ),
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(s.favoritesPending),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                const FavoritesTab(),
               ],
             ),
           ),

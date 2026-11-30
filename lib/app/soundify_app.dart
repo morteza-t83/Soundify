@@ -23,6 +23,8 @@ class _SoundifyAppState extends State<SoundifyApp> {
     appearanceStore: widget.dependencies.appearanceStore,
     onboardingService: widget.dependencies.onboardingService,
     isSignedIn: () => widget.dependencies.sessionStore.isSignedIn,
+    readFavoritesStore: () => widget.dependencies.favoritesStore,
+    readCatalogService: () => widget.dependencies.catalogService,
   );
 
   @override
@@ -63,7 +65,6 @@ class _SoundifyAppState extends State<SoundifyApp> {
         ChangeNotifierProvider.value(value: dependencies.sessionStore),
         Provider.value(value: dependencies.deviceSecurityService),
         Provider.value(value: dependencies.accountService),
-        Provider.value(value: dependencies.catalogService),
         Provider.value(value: dependencies.playlistService),
         Provider.value(value: dependencies.biometricSignInService),
       ],

@@ -1,3 +1,5 @@
+import '../../../application/catalog/services/catalog_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -58,6 +60,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                             context: context,
                             builder: (_) => PlaylistTrackPickerDialog(
                               onAdd: _model.addTrack,
+                              catalogService: context.read<CatalogService>(),
                             ),
                           ),
                     icon: const Icon(Icons.playlist_add),
