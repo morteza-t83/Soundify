@@ -25,6 +25,7 @@ class _SoundifyAppState extends State<SoundifyApp> {
     isSignedIn: () => widget.dependencies.sessionStore.isSignedIn,
     readFavoritesStore: () => widget.dependencies.favoritesStore,
     readCatalogService: () => widget.dependencies.catalogService,
+    readPlaybackStore: () => widget.dependencies.playbackStore,
   );
 
   @override

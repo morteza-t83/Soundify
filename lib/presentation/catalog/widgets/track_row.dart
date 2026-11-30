@@ -4,9 +4,10 @@ import 'package:intl/intl.dart';
 import '../../../core/models/track.dart';
 
 class TrackRow extends StatelessWidget {
-  const TrackRow({super.key, required this.track, this.action});
+  const TrackRow({super.key, required this.track, this.action, this.onTap});
   final Track track;
   final Widget? action;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -16,6 +17,7 @@ class TrackRow extends StatelessWidget {
       locale,
     ).format(track.duration.inSeconds % 60);
     return ListTile(
+      onTap: onTap,
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Image.network(

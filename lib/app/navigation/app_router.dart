@@ -1,3 +1,4 @@
+import '../../application/playback/stores/playback_store.dart';
 import '../../application/library/stores/favorites_store.dart';
 import '../../application/catalog/services/catalog_service.dart';
 import '../../presentation/library/pages/playlist_detail_page.dart';
@@ -32,6 +33,7 @@ class AppRouter {
     required this._isSignedIn,
     required this._readFavoritesStore,
     required this._readCatalogService,
+    required this._readPlaybackStore,
   });
 
   static const _onboarding = '/onboarding';
@@ -46,6 +48,7 @@ class AppRouter {
   final bool Function() _isSignedIn;
   final FavoritesStore Function() _readFavoritesStore;
   final CatalogService Function() _readCatalogService;
+  final PlaybackStore Function() _readPlaybackStore;
 
   List<Route<void>> initialRoutes(String _) => [
     MaterialPageRoute<void>(
@@ -161,6 +164,7 @@ class AppRouter {
             providers: [
               ChangeNotifierProvider.value(value: _readFavoritesStore()),
               Provider.value(value: _readCatalogService()),
+              ChangeNotifierProvider.value(value: _readPlaybackStore()),
             ],
             child: child,
           )

@@ -1,3 +1,5 @@
+import '../application/playback/stores/playback_store.dart';
+import '../data/playback/adapters/just_audio_playback_engine.dart';
 import '../application/library/stores/favorites_store.dart';
 import '../data/library/repositories/api_favorites_repository.dart';
 import '../application/library/services/playlist_service.dart';
@@ -64,6 +66,12 @@ class AppDependencies {
   late final SessionStore sessionStore;
   late final AccountService accountService;
   late final PlaylistService playlistService;
+  PlaybackStore? _playbackStore;
+  PlaybackStore get playbackStore {
+    if (!sessionStore.isSignedIn) throw StateError('No signed-in session');
+    return _playbackStore ??= PlaybackStore(JustAudioPlaybackEngine());
+  }
+
   FavoritesStore? _favoritesStore;
   CatalogService? _catalogService;
   FavoritesStore get favoritesStore {
@@ -79,6 +87,9 @@ class AppDependencies {
   );
   void _sessionChanged() {
     if (!sessionStore.isSignedIn) {
+      _playbackStore?.clear();
+      _playbackStore?.dispose();
+      _playbackStore = null;
       _favoritesStore?.clear();
       _favoritesStore?.dispose();
       _favoritesStore = null;
@@ -91,6 +102,7 @@ class AppDependencies {
   void dispose() {
     sessionStore.removeListener(_sessionChanged);
     _favoritesStore?.dispose();
+    _playbackStore?.dispose();
     appearanceStore.dispose();
     sessionStore.dispose();
     _apiClient.close();

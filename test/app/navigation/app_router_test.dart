@@ -23,6 +23,7 @@ void main() {
       isSignedIn: () => signedIn,
       readFavoritesStore: () => throw UnimplementedError(),
       readCatalogService: () => throw UnimplementedError(),
+      readPlaybackStore: () => throw UnimplementedError(),
     );
     const home = RouteSettings(name: '/home');
 
