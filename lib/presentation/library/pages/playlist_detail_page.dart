@@ -5,6 +5,7 @@ import '../../../application/library/services/playlist_service.dart';
 import '../../catalog/widgets/track_row.dart';
 import '../../l10n/app_localizations.dart';
 import '../view_models/playlist_detail_view_model.dart';
+import '../dialogs/playlist_track_picker_dialog.dart';
 
 class PlaylistDetailPage extends StatefulWidget {
   const PlaylistDetailPage({super.key, required this.id});
@@ -24,6 +25,18 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     super.dispose();
   }
 
+  Future<void> _remove(String trackId) async {
+    final strings = AppLocalizations.of(context)!;
+    try {
+      await _model.removeTrack(trackId);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(strings.playlistActionError)));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
@@ -36,6 +49,22 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           body: ListView(
             children: [
               if (detail != null) ...[
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: _model.isLoading || _model.isMutating
+                        ? null
+                        : () => showDialog<void>(
+                            context: context,
+                            builder: (_) => PlaylistTrackPickerDialog(
+                              onAdd: _model.addTrack,
+                            ),
+                          ),
+                    icon: const Icon(Icons.playlist_add),
+                    label: Text(s.addTracks),
+                  ),
+                ),
+                if (_model.isMutating) const LinearProgressIndicator(),
                 if (detail.playlist.description.trim().isNotEmpty)
                   Container(
                     margin: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -65,7 +94,17 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                       ],
                     ),
                   ),
-                for (final track in detail.tracks) TrackRow(track: track),
+                for (final track in detail.tracks)
+                  TrackRow(
+                    track: track,
+                    action: IconButton(
+                      tooltip: s.removeFromPlaylist,
+                      icon: const Icon(Icons.playlist_remove),
+                      onPressed: _model.isLoading || _model.isMutating
+                          ? null
+                          : () => _remove(track.id),
+                    ),
+                  ),
                 if (detail.tracks.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -85,7 +124,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 const Center(child: CircularProgressIndicator()),
               if (_model.hasError) ...[
                 Text(s.playlistLoadError),
-                TextButton(onPressed: _model.load, child: Text(s.retry)),
+                TextButton(
+                  onPressed: _model.isMutating ? null : _model.load,
+                  child: Text(s.retry),
+                ),
               ],
             ],
           ),

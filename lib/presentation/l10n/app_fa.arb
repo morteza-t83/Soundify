@@ -118,5 +118,10 @@
   "save": "ذخیره",
   "noPlaylists": "هنوز فهرست پخشی ندارید.",
   "playlistLoadError": "فهرست‌های پخش بارگیری نشدند. اتصال را بررسی و دوباره تلاش کنید.",
-  "playlistActionError": "تغییر ذخیره نشد. دوباره تلاش کنید."
+  "playlistActionError": "تغییر ذخیره نشد. دوباره تلاش کنید.",
+  "addToPlaylist": "افزودن به فهرست پخش",
+  "addTracks": "افزودن آهنگ‌ها",
+  "removeFromPlaylist": "حذف از فهرست پخش",
+  "alreadyInPlaylist": "این آهنگ از قبل در فهرست پخش است.",
+  "trackAddedToPlaylist": "آهنگ به فهرست پخش اضافه شد."
 }

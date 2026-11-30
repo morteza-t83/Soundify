@@ -20,6 +20,42 @@ const track = Track(
 );
 
 void main() {
+  test(
+    'picker and Search instances keep independent queries and pagination',
+    () {
+      fakeAsync((clock) {
+        final repository = _CatalogRepository();
+        final service = CatalogService(repository);
+        final search = TrackSearchViewModel(service);
+        final picker = TrackSearchViewModel(service);
+        search.updateQuery('search tab');
+        picker.updateQuery('picker');
+        clock.elapse(const Duration(milliseconds: 300));
+        repository.requests[0].response.complete(
+          PageResult(items: [track], nextPage: 2),
+        );
+        repository.requests[1].response.complete(
+          PageResult(items: [], nextPage: null),
+        );
+        clock.flushMicrotasks();
+        expect(search.tracks, [track]);
+        expect(search.hasMore, isTrue);
+        expect(picker.tracks, isEmpty);
+        expect(picker.hasMore, isFalse);
+        picker.updateQuery('changed picker');
+        picker.dispose();
+        search.loadMore();
+        expect(repository.requests.last.query, 'search tab');
+        expect(repository.requests.last.page, 2);
+        repository.requests.last.response.complete(
+          PageResult(items: [], nextPage: null),
+        );
+        clock.flushMicrotasks();
+        expect(search.tracks, [track]);
+        search.dispose();
+      });
+    },
+  );
   test('a single-character trimmed query searches after 300 ms', () {
     fakeAsync((clock) {
       final repository = _CatalogRepository();

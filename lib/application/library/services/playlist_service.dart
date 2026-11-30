@@ -1,6 +1,9 @@
+import '../../../core/errors/request_failure.dart';
 import '../../../core/models/page_result.dart';
 import '../../../core/models/playlist.dart';
 import '../../../data/library/repositories/playlist_repository.dart';
+
+enum PlaylistTrackAddition { added, alreadyInPlaylist }
 
 class PlaylistService {
   PlaylistService(this._repository);
@@ -27,6 +30,21 @@ class PlaylistService {
             description: description.trim(),
           );
   }
+
+  Future<PlaylistTrackAddition> addTrack(int id, String trackId) async {
+    try {
+      await _repository.addTrack(id, trackId);
+      return PlaylistTrackAddition.added;
+    } on RequestFailure catch (failure) {
+      if (failure.code == 'already_in_playlist') {
+        return PlaylistTrackAddition.alreadyInPlaylist;
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> removeTrack(int id, String trackId) =>
+      _repository.removeTrack(id, trackId);
 
   Future<void> deletePlaylist(int id) => _repository.deletePlaylist(id);
 }

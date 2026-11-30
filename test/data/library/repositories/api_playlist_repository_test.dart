@@ -65,6 +65,40 @@ void main() {
       expect(adapter.request.method, 'DELETE');
     },
   );
+  test(
+    'track mutations use authenticated playlist paths and accept 204',
+    () async {
+      adapter.status = 201;
+      adapter.body = {'playlist_id': 7, 'track_id': 'track-1', 'position': 2};
+      await repository.addTrack(7, 'track-1');
+      expect(adapter.request.method, 'POST');
+      expect(adapter.request.uri.path, '/api/v1/playlists/7/tracks');
+      expect(adapter.request.data, {'track_id': 'track-1'});
+      expect(adapter.request.headers['authorization'], 'Bearer access');
+      adapter.status = 204;
+      adapter.body = null;
+      await repository.removeTrack(7, 'track-1');
+      expect(adapter.request.method, 'DELETE');
+      expect(adapter.request.uri.path, '/api/v1/playlists/7/tracks/track-1');
+      expect(adapter.request.headers['authorization'], 'Bearer access');
+    },
+  );
+  test('duplicate addition preserves server failure code', () async {
+    adapter.status = 409;
+    adapter.body = {
+      'error': {'code': 'already_in_playlist', 'message': 'Duplicate'},
+    };
+    await expectLater(
+      repository.addTrack(1, 'track-1'),
+      throwsA(
+        isA<RequestFailure>().having(
+          (f) => f.code,
+          'code',
+          'already_in_playlist',
+        ),
+      ),
+    );
+  });
   test('malformed playlist and pagination produce typed failures', () async {
     adapter.body = {
       'results': [metadata],
