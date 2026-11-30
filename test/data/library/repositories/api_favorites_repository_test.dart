@@ -28,9 +28,9 @@ void main() {
       expect(adapter.request.uri.path, '/api/v1/favorites');
       expect(adapter.request.uri.queryParameters, {'page': '1'});
       expect(adapter.request.headers['authorization'], 'Bearer access');
-      expect(tracks.single.id, '1');
-      expect(tracks.single.isFavorite, isTrue);
-      expect(tracks.single.duration, const Duration(seconds: 65));
+      expect(tracks.items.single.id, '1');
+      expect(tracks.items.single.isFavorite, isTrue);
+      expect(tracks.items.single.duration, const Duration(seconds: 65));
     },
   );
   test(
@@ -51,36 +51,37 @@ void main() {
       expect(adapter.request.headers['authorization'], 'Bearer access');
     },
   );
-  test(
-    'all server pages are returned as one complete favorites list',
-    () async {
-      adapter.bodies.add({
-        'next': 'https://example.test/api/v1/favorites?page=2',
-        'results': [adapter.body['results'].single],
-      });
-      adapter.bodies.add({
-        'next': null,
-        'results': [
-          {
-            ...adapter.body['results'].single as Map<String, dynamic>,
-            'id': '2',
-          },
-        ],
-      });
-      final tracks = await repository.listFavorites();
-      expect(tracks.map((track) => track.id), ['1', '2']);
-      expect(
-        adapter.requests.map((request) => request.uri.queryParameters['page']),
-        ['1', '2'],
-      );
-      expect(
-        adapter.requests.every(
-          (request) => request.headers['authorization'] == 'Bearer access',
-        ),
-        isTrue,
-      );
-    },
-  );
+  test('favorites returns one page without fetching the next page', () async {
+    adapter.bodies.add({
+      'next': 'https://example.test/api/v1/favorites?page=2',
+      'results': [adapter.body['results'].single],
+    });
+    adapter.bodies.add({
+      'next': null,
+      'results': [
+        {...adapter.body['results'].single as Map<String, dynamic>, 'id': '2'},
+      ],
+    });
+    final tracks = await repository.listFavorites();
+    expect(adapter.requests, hasLength(1));
+    expect(tracks.nextPage, 2);
+    expect(tracks.items.map((track) => track.id), ['1']);
+    expect(
+      adapter.requests.map((request) => request.uri.queryParameters['page']),
+      ['1'],
+    );
+    expect(
+      adapter.requests.every(
+        (request) => request.headers['authorization'] == 'Bearer access',
+      ),
+      isTrue,
+    );
+  });
+  test('requested page is sent and null next ends pagination', () async {
+    final page = await repository.listFavorites(page: 2);
+    expect(adapter.request.uri.queryParameters, {'page': '2'});
+    expect(page.nextPage, isNull);
+  });
   test(
     'invalid pagination fails instead of looping or returning a partial list',
     () async {
