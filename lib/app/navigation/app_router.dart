@@ -7,6 +7,8 @@ import '../../application/auth/services/account_service.dart';
 import '../../application/auth/stores/session_store.dart';
 import '../../application/onboarding/services/onboarding_service.dart';
 import '../../presentation/auth/pages/sign_in_page.dart';
+import '../../presentation/auth/pages/password_recovery_page.dart';
+import '../../presentation/auth/view_models/password_recovery_view_model.dart';
 import '../../presentation/auth/pages/registration_page.dart';
 import '../../presentation/auth/pages/email_verification_page.dart';
 import '../../presentation/auth/view_models/email_verification_view_model.dart';
@@ -63,6 +65,16 @@ class AppRouter {
         );
       case _signIn:
         builder = _buildSignIn;
+      case '/password-recovery':
+        builder = (context) => ChangeNotifierProvider(
+          create: (context) =>
+              PasswordRecoveryViewModel(context.read<AccountService>()),
+          child: PasswordRecoveryPage(
+            onReturnToSignIn: () =>
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil(_signIn, (_) => false),
+          ),
+        );
       case _registration:
         builder = (context) => RegistrationPage(
           onRegistered: (email, delay) => Navigator.of(context)
@@ -113,6 +125,8 @@ class AppRouter {
     ),
     child: SignInPage(
       onSignedIn: () => _replaceCurrentRoute(context, _home),
+      onRecoverPassword: () =>
+          Navigator.of(context).pushNamed('/password-recovery'),
       onRegister: () => Navigator.of(context).pushNamed(_registration),
       onVerificationRequired: (email) => Navigator.of(
         context,

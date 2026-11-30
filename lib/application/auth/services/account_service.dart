@@ -66,6 +66,19 @@ class AccountService {
         _ => VerificationFailure.failed,
       };
 
+  Future<Duration> requestPasswordReset(String email) async =>
+      resendDelay(await _repository.requestPasswordReset(email));
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => _repository.resetPassword(
+    email: email,
+    code: code,
+    newPassword: newPassword,
+  );
+
   Future<Duration> requestVerificationCode(String email) async =>
       resendDelay(await _repository.requestVerificationCode(email));
 

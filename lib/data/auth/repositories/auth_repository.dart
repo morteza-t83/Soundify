@@ -9,5 +9,11 @@ abstract interface class AuthRepository {
   Future<TokenPair> signIn({required String email, required String password});
   Future<Duration?> requestVerificationCode(String email);
   Future<void> verifyEmail({required String email, required String code});
+  Future<Duration?> requestPasswordReset(String email);
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
   Future<TokenPair> refreshSession(String refreshToken);
 }

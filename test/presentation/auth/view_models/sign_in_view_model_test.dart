@@ -155,6 +155,16 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 
 class _AuthRepository implements AuthRepository {
   @override
+  Future<Duration?> requestPasswordReset(String email) =>
+      throw UnimplementedError();
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => throw UnimplementedError();
+
+  @override
   Future<Duration?> requestVerificationCode(String email) =>
       throw UnimplementedError();
 

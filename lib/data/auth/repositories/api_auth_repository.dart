@@ -49,6 +49,29 @@ class ApiAuthRepository implements AuthRepository {
     );
   }
 
+  @override
+  Future<Duration?> requestPasswordReset(String email) async {
+    final response = await _client.request<Object?>(
+      '/auth/password/reset/request',
+      data: {'email': email},
+      options: Options(method: 'POST'),
+    );
+    return _decodeResendDelay(response);
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _client.request<Object?>(
+      '/auth/password/reset/confirm',
+      data: {'email': email, 'code': code, 'new_password': newPassword},
+      options: Options(method: 'POST'),
+    );
+  }
+
   Duration? _decodeResendDelay(Response<Object?> response) {
     return CodeDeliveryDto.fromJson(response.data).resendAfter;
   }

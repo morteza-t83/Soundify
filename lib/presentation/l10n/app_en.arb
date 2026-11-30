@@ -58,7 +58,16 @@
   "resendIn": "Resend in {seconds} seconds",
   "@resendIn": {
     "placeholders": {
-      "seconds": {"type": "int"}
+      "seconds": {
+        "type": "int"
+      }
     }
-  }
+  },
+  "forgotPassword": "Forgot password?",
+  "resetPassword": "Reset password",
+  "newPassword": "New password",
+  "requestRecoveryCode": "Send recovery code",
+  "recoveryInstructions": "Enter the recovery code from your email and a new password.",
+  "passwordResetSuccess": "Password reset. Sign in with your new password.",
+  "recoveryAccountNotFound": "No active account was found for this email."
 }
