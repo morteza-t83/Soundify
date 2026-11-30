@@ -33,6 +33,26 @@ class _SignInPageState extends State<SignInPage> {
   final _password = TextEditingController();
   bool _obscurePassword = true;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && context.read<SignInViewModel>().canRetryBiometrics) {
+        _unlock();
+      }
+    });
+  }
+
+  Future<void> _unlock() async {
+    final success = await context.read<SignInViewModel>().unlockWithBiometrics(
+      AppLocalizations.of(context)!.biometricReason,
+      _confirmDeviceWarning,
+    );
+    if (mounted && ModalRoute.of(context)?.isCurrent == true && success) {
+      widget.onSignedIn();
+    }
+  }
+
   Future<bool> _confirmDeviceWarning(DeviceSecurityStatus status) async {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
     final proceed = await showDialog<bool>(
@@ -177,6 +197,12 @@ class _SignInPageState extends State<SignInPage> {
                       isSubmitting ? strings.signingIn : strings.signIn,
                     ),
                   ),
+                  if (viewModel.canRetryBiometrics)
+                    TextButton.icon(
+                      onPressed: isSubmitting ? null : _unlock,
+                      icon: const Icon(Icons.fingerprint),
+                      label: Text(strings.biometricRetry),
+                    ),
                   if (viewModel.verificationEmail case final email?)
                     TextButton(
                       onPressed: isSubmitting

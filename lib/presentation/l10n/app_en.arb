@@ -85,5 +85,9 @@
   "signOutStorageError": "Signed out, but saved credentials could not be removed. Try signing in and signing out again.",
   "rootStatusDetected": "Signs of root access were detected.",
   "emulatorStatusDetected": "This device appears to be an emulator.",
-  "rootAndEmulatorStatusDetected": "Root access and emulation were detected."
+  "rootAndEmulatorStatusDetected": "Root access and emulation were detected.",
+  "biometricReason": "Authenticate to unlock your Soundify session",
+  "biometricRetry": "Unlock with biometrics",
+  "biometricEnabled": "Biometric sign-in",
+  "biometricUnavailable": "Biometrics unavailable or preference could not be saved"
 }

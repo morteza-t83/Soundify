@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../application/appearance/stores/appearance_store.dart';
 import '../../application/auth/services/device_security_service.dart';
 import '../../application/auth/services/account_service.dart';
+import '../../application/auth/services/biometric_sign_in_service.dart';
 import '../../application/auth/stores/session_store.dart';
 import '../../application/onboarding/services/onboarding_service.dart';
 import '../../presentation/auth/pages/sign_in_page.dart';
@@ -43,7 +44,10 @@ class AppRouter {
       settings: const RouteSettings(name: Navigator.defaultRouteName),
       builder: (context) => SplashPage(
         onStart: () async {
+          final session = context.read<SessionStore>();
           await _appearanceStore.load();
+          await session.loadSavedSession();
+          if (!context.mounted) return;
           final complete = await _onboardingService.isComplete();
           if (context.mounted) {
             _replaceCurrentRoute(context, complete ? _signIn : _onboarding);
@@ -120,6 +124,7 @@ class AppRouter {
             create: (context) => ProfileViewModel(
               context.read<AccountService>(),
               context.read<DeviceSecurityService>(),
+              context.read<BiometricSignInService>(),
             )..load(),
             child: const ProfilePage(),
           ),

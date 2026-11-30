@@ -8,6 +8,7 @@ import '../../../core/models/token_pair.dart';
 import '../../../data/auth/repositories/auth_repository.dart';
 import '../../../data/auth/storage/secure_token_storage.dart';
 import '../services/device_security_service.dart';
+import '../services/biometric_sign_in_service.dart';
 
 enum PasswordSignInResult {
   signedIn,
@@ -20,11 +21,100 @@ enum PasswordSignInResult {
 }
 
 class SessionStore extends ChangeNotifier {
-  SessionStore(this._authRepository, this._tokenStorage, this._deviceSecurity);
+  SessionStore(
+    this._authRepository,
+    this._tokenStorage,
+    this._deviceSecurity, {
+    this._biometrics,
+  });
 
   final AuthRepository _authRepository;
   final SecureTokenStorage _tokenStorage;
   final DeviceSecurityService _deviceSecurity;
+  final BiometricSignInService? _biometrics;
+  TokenPair? _savedTokens;
+  bool _unlocked = false;
+  bool get canRetryBiometrics => _savedTokens != null;
+
+  Future<void> loadSavedSession() async {
+    try {
+      if (await _biometrics?.isEnabled() != true ||
+          await _biometrics?.isAvailable() != true) {
+        return;
+      }
+      final version = _sessionVersion;
+      final tokens = await _tokenStorage.read();
+      if (!_disposed &&
+          version == _sessionVersion &&
+          !_signingIn &&
+          !isSignedIn) {
+        _savedTokens = tokens;
+      }
+    } on Exception {
+      return;
+    }
+  }
+
+  Future<PasswordSignInResult> unlockWithBiometrics({
+    required String reason,
+    required bool Function() isAttemptActive,
+    required Future<bool> Function(DeviceSecurityStatus) confirmDeviceWarning,
+    void Function(DeviceSecurityStatus)? onDeviceStatus,
+  }) async {
+    if (_disposed ||
+        _signingIn ||
+        _invalidating ||
+        isSignedIn ||
+        _savedTokens == null) {
+      return PasswordSignInResult.cancelled;
+    }
+    _signingIn = true;
+    final version = _sessionVersion;
+    bool active() =>
+        !_disposed && version == _sessionVersion && isAttemptActive();
+    try {
+      if (!await _deviceSecurity.canProceedWithSignIn(
+            isAttemptActive: active,
+            confirmWarning: confirmDeviceWarning,
+            onStatus: onDeviceStatus,
+          ) ||
+          !active()) {
+        return PasswordSignInResult.cancelled;
+      }
+      if (await _biometrics?.isAvailable() != true || !active()) {
+        return PasswordSignInResult.cancelled;
+      }
+      if (await _biometrics?.authenticate(reason) != true || !active()) {
+        return PasswordSignInResult.cancelled;
+      }
+      _tokens = _savedTokens;
+      await _authRepository.getProfile();
+      if (!active() || _tokens == null) return PasswordSignInResult.cancelled;
+      _savedTokens = null;
+      _unlocked = true;
+      notifyListeners();
+      return PasswordSignInResult.signedIn;
+    } on RequestFailure catch (failure) {
+      if (active() &&
+          (failure.statusCode == 401 || failure.statusCode == 403)) {
+        _savedTokens = null;
+        _tokens = null;
+        _unlocked = false;
+        _sessionVersion++;
+        await _writeStorage(_tokenStorage.clear);
+      }
+      return PasswordSignInResult.connectionFailed;
+    } on Exception {
+      return PasswordSignInResult.failed;
+    } finally {
+      if (!_unlocked) {
+        if (active() && _tokens != null) _savedTokens = _tokens;
+        _tokens = null;
+      }
+      _signingIn = false;
+    }
+  }
+
   TokenPair? _tokens;
   bool _signingIn = false;
   bool _disposed = false;
@@ -33,7 +123,7 @@ class SessionStore extends ChangeNotifier {
   Future<void> _storageWork = Future.value();
   int _sessionVersion = 0;
 
-  bool get isSignedIn => _tokens != null;
+  bool get isSignedIn => _unlocked && _tokens != null;
   String? get accessToken => _disposed ? null : _tokens?.accessToken;
   int get sessionVersion => _sessionVersion;
 
@@ -76,6 +166,8 @@ class SessionStore extends ChangeNotifier {
       if (_disposed) return PasswordSignInResult.failed;
       if (!attemptIsActive()) return PasswordSignInResult.cancelled;
       _tokens = tokens;
+      _savedTokens = null;
+      _unlocked = true;
       _sessionVersion++;
       notifyListeners();
       return PasswordSignInResult.signedIn;
@@ -132,6 +224,8 @@ class SessionStore extends ChangeNotifier {
           isCurrentSession()) {
         _invalidating = true;
         _tokens = null;
+        _savedTokens = null;
+        _unlocked = false;
         _sessionVersion++;
         _refreshInFlight = null;
         notifyListeners();
@@ -159,6 +253,8 @@ class SessionStore extends ChangeNotifier {
     final tokens = _tokens;
     if (_disposed || tokens == null) return;
     _tokens = null;
+    _savedTokens = null;
+    _unlocked = false;
     _sessionVersion++;
     _refreshInFlight = null;
     _invalidating = true;
