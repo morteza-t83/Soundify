@@ -20,7 +20,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
     super.initState();
     final store = context.read<FavoritesStore>();
     Future.microtask(() {
-      if (mounted && !store.hasLoaded) store.loadMore();
+      if (mounted && !store.hasLoaded) store.load();
     });
   }
 
@@ -54,7 +54,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
             ),
             Center(
               child: TextButton(
-                onPressed: store.loadMore,
+                onPressed: store.load,
                 child: Text(strings.retry),
               ),
             ),
@@ -63,13 +63,6 @@ class _FavoritesTabState extends State<FavoritesTab> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(strings.noFavorites),
-              ),
-            if (store.hasMore)
-              Center(
-                child: TextButton(
-                  onPressed: store.loadMore,
-                  child: Text(strings.loadMore),
-                ),
               ),
           ],
         ],

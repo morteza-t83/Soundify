@@ -24,14 +24,13 @@ void main() {
   test(
     'favorites sends bearer auth and maps rows without is_favorite as liked',
     () async {
-      final page = await repository.listFavorites(page: 2);
+      final tracks = await repository.listFavorites();
       expect(adapter.request.uri.path, '/api/v1/favorites');
-      expect(adapter.request.uri.queryParameters, {'page': '2'});
+      expect(adapter.request.uri.queryParameters, {'page': '1'});
       expect(adapter.request.headers['authorization'], 'Bearer access');
-      expect(page.nextPage, 3);
-      expect(page.items.single.id, '1');
-      expect(page.items.single.isFavorite, isTrue);
-      expect(page.items.single.duration, const Duration(seconds: 65));
+      expect(tracks.single.id, '1');
+      expect(tracks.single.isFavorite, isTrue);
+      expect(tracks.single.duration, const Duration(seconds: 65));
     },
   );
   test(
@@ -52,14 +51,55 @@ void main() {
       expect(adapter.request.headers['authorization'], 'Bearer access');
     },
   );
-  test('malformed rows and invalid next pages become typed failures', () async {
-    adapter.body['next'] = 'bad';
+  test(
+    'all server pages are returned as one complete favorites list',
+    () async {
+      adapter.bodies.add({
+        'next': 'https://example.test/api/v1/favorites?page=2',
+        'results': [adapter.body['results'].single],
+      });
+      adapter.bodies.add({
+        'next': null,
+        'results': [
+          {
+            ...adapter.body['results'].single as Map<String, dynamic>,
+            'id': '2',
+          },
+        ],
+      });
+      final tracks = await repository.listFavorites();
+      expect(tracks.map((track) => track.id), ['1', '2']);
+      expect(
+        adapter.requests.map((request) => request.uri.queryParameters['page']),
+        ['1', '2'],
+      );
+      expect(
+        adapter.requests.every(
+          (request) => request.headers['authorization'] == 'Bearer access',
+        ),
+        isTrue,
+      );
+    },
+  );
+  test(
+    'invalid pagination fails instead of looping or returning a partial list',
+    () async {
+      adapter.body['next'] = 'https://example.test/api/v1/favorites?page=1';
+      await expectLater(
+        repository.listFavorites(),
+        throwsA(isA<RequestFailure>()),
+      );
+    },
+  );
+  test('malformed favorite lists and rows become typed failures', () async {
+    adapter.body['results'] = 'invalid';
     await expectLater(
       repository.listFavorites(),
       throwsA(isA<RequestFailure>()),
     );
-    adapter.body['next'] = null;
-    (adapter.body['results'] as List).single['duration'] = 'invalid';
+    adapter.body['results'] = [
+      {'id': '1', 'duration': 'invalid'},
+    ];
     await expectLater(
       repository.listFavorites(),
       throwsA(isA<RequestFailure>()),
@@ -70,8 +110,9 @@ void main() {
 class _Adapter implements HttpClientAdapter {
   late RequestOptions request;
   int status = 200;
+  final bodies = <Map<String, dynamic>>[];
+  final requests = <RequestOptions>[];
   final Map<String, dynamic> body = {
-    'next': 'https://example.test/api/v1/favorites?page=3',
     'results': [
       {
         'id': '1',
@@ -91,8 +132,10 @@ class _Adapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     request = options;
+    requests.add(options);
+    final responseBody = bodies.isEmpty ? body : bodies.removeAt(0);
     return ResponseBody.fromString(
-      status == 204 ? '' : jsonEncode(body),
+      status == 204 ? '' : jsonEncode(responseBody),
       status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],

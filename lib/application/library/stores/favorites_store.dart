@@ -14,13 +14,10 @@ class FavoritesStore extends ChangeNotifier {
   final _ids = <String>[];
   int _revision = 0;
   int _session = 0;
-  int _listVersion = 0;
   bool _disposed = false;
-  int? _nextPage = 1;
   bool isLoading = false;
   bool hasError = false;
   bool hasLoaded = false;
-  bool get hasMore => _nextPage != null;
   int get revision => _revision;
   bool isLiked(String id) => _liked[id] ?? false;
   bool isPending(String id) => _pending.contains(id);
@@ -54,10 +51,8 @@ class FavoritesStore extends ChangeNotifier {
       _ids.insert(0, id);
     }
     notifyListeners();
-    var confirmed = false;
     try {
       await _repository.setLiked(id, liked);
-      confirmed = true;
     } catch (error) {
       if (_disposed || session != _session) return;
       if (!(liked &&
@@ -67,16 +62,8 @@ class FavoritesStore extends ChangeNotifier {
         _liked[id] = previous;
         rethrow;
       }
-      confirmed = true;
     } finally {
       if (!_disposed && session == _session) {
-        if (confirmed) {
-          _listVersion++;
-          _nextPage = 1;
-          hasLoaded = false;
-          isLoading = false;
-          hasError = false;
-        }
         _changedAt[id] = ++_revision;
         _pending.remove(id);
         notifyListeners();
@@ -84,31 +71,29 @@ class FavoritesStore extends ChangeNotifier {
     }
   }
 
-  Future<void> loadMore() async {
-    if (_disposed || isLoading || _nextPage == null) return;
+  Future<void> load() async {
+    if (_disposed || isLoading || hasLoaded) return;
     final session = _session;
     final requestRevision = revision;
-    final listVersion = _listVersion;
     isLoading = true;
     hasError = false;
     notifyListeners();
     try {
-      final page = await _repository.listFavorites(page: _nextPage!);
-      if (_disposed || session != _session || listVersion != _listVersion) {
+      final tracks = await _repository.listFavorites();
+      if (_disposed || session != _session) {
         return;
       }
-      seed(page.items, requestRevision: requestRevision);
-      for (final track in page.items) {
+      seed(tracks, requestRevision: requestRevision);
+      for (final track in tracks) {
         if (!_ids.contains(track.id)) _ids.add(track.id);
       }
-      _nextPage = page.nextPage;
       hasLoaded = true;
     } catch (_) {
-      if (!_disposed && session == _session && listVersion == _listVersion) {
+      if (!_disposed && session == _session) {
         hasError = true;
       }
     } finally {
-      if (!_disposed && session == _session && listVersion == _listVersion) {
+      if (!_disposed && session == _session) {
         isLoading = false;
         notifyListeners();
       }
@@ -123,7 +108,6 @@ class FavoritesStore extends ChangeNotifier {
     _changedAt.clear();
     _pending.clear();
     _ids.clear();
-    _nextPage = 1;
     hasLoaded = false;
     isLoading = false;
     hasError = false;
