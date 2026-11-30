@@ -6,6 +6,32 @@ import 'package:soundify/core/network/dio_client.dart';
 import 'package:soundify/data/auth/repositories/api_auth_repository.dart';
 
 void main() {
+  test('profile reads authenticated account information', () async {
+    final adapter = _Adapter()
+      ..body =
+          '{"id":7,"username":"listener",'
+          '"email":"listener@example.com","display_name":"Listener",'
+          '"avatar_url":null,"is_verified":true,'
+          '"created_at":"2026-11-13 12:00:00"}';
+    final client = DioClient(
+      baseUrl: 'https://example.test/api/v1',
+      readAccessToken: () => 'access',
+      adapter: adapter,
+    );
+    addTearDown(client.close);
+
+    final profile = await ApiAuthRepository(client).getProfile();
+
+    expect(adapter.request.uri.path, '/api/v1/users/me');
+    expect(adapter.request.method, 'GET');
+    expect(adapter.request.headers['authorization'], 'Bearer access');
+    expect(profile.id, 7);
+    expect(profile.username, 'listener');
+    expect(profile.email, 'listener@example.com');
+    expect(profile.displayName, 'Listener');
+    expect(profile.isVerified, isTrue);
+  });
+
   test(
     'password recovery uses its own public endpoints and payloads',
     () async {

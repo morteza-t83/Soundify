@@ -1,4 +1,5 @@
 import '../../../core/models/token_pair.dart';
+import '../../../core/models/user_profile.dart';
 
 abstract interface class AuthRepository {
   Future<Duration?> register({
@@ -16,4 +17,6 @@ abstract interface class AuthRepository {
     required String newPassword,
   });
   Future<TokenPair> refreshSession(String refreshToken);
+  Future<void> signOut(TokenPair tokens);
+  Future<UserProfile> getProfile();
 }

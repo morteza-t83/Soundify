@@ -16,6 +16,8 @@ class SoundifyApp extends StatefulWidget {
 }
 
 class _SoundifyAppState extends State<SoundifyApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  late bool _wasSignedIn;
   late final _router = AppRouter(
     appearanceStore: widget.dependencies.appearanceStore,
     onboardingService: widget.dependencies.onboardingService,
@@ -23,7 +25,30 @@ class _SoundifyAppState extends State<SoundifyApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    _wasSignedIn = widget.dependencies.sessionStore.isSignedIn;
+    widget.dependencies.sessionStore.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    final signedIn = widget.dependencies.sessionStore.isSignedIn;
+    if (_wasSignedIn && !signedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.dependencies.sessionStore.isSignedIn) {
+          _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+            '/sign-in',
+            (_) => false,
+          );
+        }
+      });
+    }
+    _wasSignedIn = signedIn;
+  }
+
+  @override
   void dispose() {
+    widget.dependencies.sessionStore.removeListener(_sessionChanged);
     widget.dependencies.dispose();
     super.dispose();
   }
@@ -41,6 +66,7 @@ class _SoundifyAppState extends State<SoundifyApp> {
       child: Selector<AppearanceStore, Locale?>(
         selector: (_, store) => store.locale,
         builder: (context, locale, _) => MaterialApp(
+          navigatorKey: _navigatorKey,
           title: 'Soundify',
           debugShowCheckedModeBanner: false,
           locale: locale,

@@ -8,6 +8,6 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    return Scaffold(appBar: AppBar(title: Text(strings.home)));
+    return Center(child: Text(strings.home));
   }
 }

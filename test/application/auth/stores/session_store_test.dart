@@ -1,3 +1,5 @@
+import 'package:soundify/core/models/user_profile.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -214,6 +216,78 @@ void main() {
   });
 
   test(
+    'sign-out waits for an existing token write before clearing storage',
+    () async {
+      await store.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      final save = Completer<void>();
+      final started = Completer<void>();
+      storage.pendingSave = save.future;
+      storage.onSave = started.complete;
+      final refresh = store.refreshAccessToken('access');
+      await started.future;
+
+      final signOut = store.signOut();
+      expect(store.isSignedIn, isFalse);
+      expect(storage.clears, 0);
+      save.complete();
+      expect(await refresh, isNull);
+      await signOut;
+      expect(storage.saved, isNull);
+      expect(storage.clears, 1);
+
+      storage.pendingSave = null;
+      storage.onSave = null;
+      expect(
+        await store.signIn(
+          email: _email,
+          password: 'password',
+          isAttemptActive: _attemptIsActive,
+          confirmDeviceWarning: _unexpectedWarning,
+        ),
+        PasswordSignInResult.signedIn,
+      );
+      expect(await store.refreshAccessToken('access'), 'access');
+    },
+  );
+
+  test(
+    'an old refresh cannot replace or release a new session refresh',
+    () async {
+      Future<PasswordSignInResult> signIn() => store.signIn(
+        email: _email,
+        password: 'password',
+        isAttemptActive: _attemptIsActive,
+        confirmDeviceWarning: _unexpectedWarning,
+      );
+      await signIn();
+      final oldResponse = Completer<TokenPair>();
+      repository.pendingRefresh = oldResponse.future;
+      final oldRefresh = store.refreshAccessToken('access');
+      await store.signOut();
+      await signIn();
+      final newResponse = Completer<TokenPair>();
+      repository.pendingRefresh = newResponse.future;
+      final newRefresh = store.refreshAccessToken('access');
+      oldResponse.complete(
+        const TokenPair(accessToken: 'old', refreshToken: 'old-refresh'),
+      );
+      expect(await oldRefresh, isNull);
+      expect(store.refreshAccessToken('access'), same(newRefresh));
+      newResponse.complete(
+        const TokenPair(accessToken: 'new', refreshToken: 'new-refresh'),
+      );
+      expect(await newRefresh, 'new');
+      expect(storage.saved?.accessToken, 'new');
+      expect(repository.refreshCalls, 2);
+    },
+  );
+
+  test(
     'disposal during a refresh write preserves rotated credentials',
     () async {
       final disposable = SessionStore(
@@ -393,6 +467,12 @@ class _DeviceSecurityChecker implements DeviceSecurityChecker {
 }
 
 class _AuthRepository implements AuthRepository {
+  @override
+  Future<UserProfile> getProfile() => throw UnimplementedError();
+
+  @override
+  Future<void> signOut(TokenPair tokens) async {}
+
   @override
   Future<Duration?> requestPasswordReset(String email) =>
       throw UnimplementedError();

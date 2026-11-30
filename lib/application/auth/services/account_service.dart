@@ -1,5 +1,6 @@
 import '../../../data/auth/repositories/auth_repository.dart';
 import '../../../core/errors/request_failure.dart';
+import '../../../core/models/user_profile.dart';
 
 enum VerificationFailure {
   invalidCode,
@@ -22,6 +23,7 @@ class AccountService {
   AccountService(this._repository);
 
   final AuthRepository _repository;
+  Future<UserProfile> getProfile() => _repository.getProfile();
   final Map<String, DateTime> _verificationResendTimes = {};
 
   Duration remainingVerificationResendDelay(String email, DateTime now) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/request_failure.dart';
@@ -28,6 +30,7 @@ class SessionStore extends ChangeNotifier {
   bool _disposed = false;
   bool _invalidating = false;
   Future<String?>? _refreshInFlight;
+  Future<void> _storageWork = Future.value();
   int _sessionVersion = 0;
 
   bool get isSignedIn => _tokens != null;
@@ -64,9 +67,11 @@ class SessionStore extends ChangeNotifier {
       );
       if (!attemptIsActive()) return PasswordSignInResult.cancelled;
       try {
-        await _tokenStorage.save(tokens);
+        await _writeStorage(() => _tokenStorage.save(tokens));
       } finally {
-        if (!_disposed && !isAttemptActive()) await _tokenStorage.clear();
+        if (!_disposed && !isAttemptActive()) {
+          await _writeStorage(_tokenStorage.clear);
+        }
       }
       if (_disposed) return PasswordSignInResult.failed;
       if (!attemptIsActive()) return PasswordSignInResult.cancelled;
@@ -107,32 +112,31 @@ class SessionStore extends ChangeNotifier {
   }
 
   Future<String?> _refreshSession(TokenPair previousTokens) async {
+    final version = _sessionVersion;
+    bool isCurrentSession() =>
+        !_disposed &&
+        _sessionVersion == version &&
+        identical(_tokens, previousTokens);
     try {
       final tokens = await _authRepository.refreshSession(
         previousTokens.refreshToken,
       );
-      if (_disposed || !identical(_tokens, previousTokens)) return null;
-      try {
-        await _tokenStorage.save(tokens);
-      } finally {
-        if (!identical(_tokens, previousTokens)) {
-          await _tokenStorage.clear();
-        }
-      }
-      if (_disposed || !identical(_tokens, previousTokens)) return null;
+      if (!isCurrentSession()) return null;
+      await _writeStorage(() => _tokenStorage.save(tokens));
+      if (!isCurrentSession()) return null;
       _tokens = tokens;
       notifyListeners();
       return tokens.accessToken;
     } on RequestFailure catch (failure, stackTrace) {
       if ((failure.statusCode == 401 || failure.statusCode == 403) &&
-          !_disposed &&
-          identical(_tokens, previousTokens)) {
+          isCurrentSession()) {
         _invalidating = true;
         _tokens = null;
         _sessionVersion++;
+        _refreshInFlight = null;
         notifyListeners();
         try {
-          await _tokenStorage.clear();
+          await _writeStorage(_tokenStorage.clear);
         } catch (_) {
           Error.throwWithStackTrace(failure, stackTrace);
         } finally {
@@ -141,7 +145,37 @@ class SessionStore extends ChangeNotifier {
       }
       rethrow;
     } finally {
-      _refreshInFlight = null;
+      if (_sessionVersion == version) _refreshInFlight = null;
+    }
+  }
+
+  Future<void> _writeStorage(Future<void> Function() operation) {
+    final result = _storageWork.then((_) => operation());
+    _storageWork = result.catchError((Object _) {});
+    return result;
+  }
+
+  Future<void> signOut() async {
+    final tokens = _tokens;
+    if (_disposed || tokens == null) return;
+    _tokens = null;
+    _sessionVersion++;
+    _refreshInFlight = null;
+    _invalidating = true;
+    notifyListeners();
+    unawaited(_sendLogout(tokens));
+    try {
+      await _writeStorage(_tokenStorage.clear);
+    } finally {
+      _invalidating = false;
+    }
+  }
+
+  Future<void> _sendLogout(TokenPair tokens) async {
+    try {
+      await _authRepository.signOut(tokens);
+    } on Exception {
+      return;
     }
   }
 

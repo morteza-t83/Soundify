@@ -25,6 +25,40 @@ void main() {
   });
 
   test(
+    'sign-out blocks a late refresh from saving or replaying old requests',
+    () async {
+      final request = fixture.request('/tracks');
+      final failed = expectLater(request, throwsA(isA<RequestFailure>()));
+      await fixture.adapter.waitForCount(2);
+      fixture.adapter.requests[1].respond(401);
+      await fixture.adapter.waitForCount(3);
+
+      final signOut = fixture.store.signOut();
+      expect(fixture.store.isSignedIn, isFalse);
+      expect(fixture.store.accessToken, isNull);
+      await signOut;
+      expect(fixture.storage.saved, isNull);
+      await fixture.adapter.waitForCount(4);
+      final logout = fixture.adapter.requests[3];
+      expect(logout.options.uri.path, '/api/v1/auth/logout');
+      expect(logout.options.method, 'POST');
+      expect(logout.options.headers['authorization'], 'Bearer access');
+      expect(logout.options.data, {'refresh': 'refresh'});
+      logout.respond(401);
+      fixture.completeRefresh();
+      await failed;
+
+      expect(fixture.store.isSignedIn, isFalse);
+      expect(fixture.storage.saved, isNull);
+      expect(fixture.storage.saves, 1);
+      expect(fixture.adapter.requests, hasLength(4));
+      expect(fixture.refreshRequests, hasLength(1));
+      await fixture.store.signOut();
+      expect(fixture.adapter.requests, hasLength(4));
+    },
+  );
+
+  test(
     'concurrent 401s share refresh and each replay uses rotated auth',
     () async {
       final first = fixture.request('/tracks', data: {'value': 1});

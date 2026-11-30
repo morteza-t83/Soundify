@@ -13,7 +13,9 @@ import '../../presentation/auth/pages/registration_page.dart';
 import '../../presentation/auth/pages/email_verification_page.dart';
 import '../../presentation/auth/view_models/email_verification_view_model.dart';
 import '../../presentation/auth/view_models/sign_in_view_model.dart';
-import '../../presentation/catalog/pages/home_page.dart';
+import '../../presentation/profile/pages/profile_page.dart';
+import '../../presentation/profile/view_models/profile_view_model.dart';
+import 'signed_in_scope.dart';
 import '../../presentation/onboarding/pages/onboarding_page.dart';
 import '../../presentation/onboarding/pages/splash_page.dart';
 import '../../presentation/onboarding/view_models/onboarding_view_model.dart';
@@ -28,6 +30,7 @@ class AppRouter {
   static const _onboarding = '/onboarding';
   static const _signIn = '/sign-in';
   static const _home = '/home';
+  static const _profile = '/profile';
   static const _registration = '/registration';
   static const _verification = '/email-verification';
 
@@ -52,7 +55,9 @@ class AppRouter {
 
   Route<void>? generateRoute(RouteSettings settings) {
     final name = settings.name;
-    final destination = name == _home && !_isSignedIn() ? _signIn : name;
+    final destination = (name == _home || name == _profile) && !_isSignedIn()
+        ? _signIn
+        : name;
     final WidgetBuilder builder;
     switch (destination) {
       case _onboarding:
@@ -104,10 +109,20 @@ class AppRouter {
           ),
         );
       case _home:
-        builder = (_) => Selector<SessionStore, bool>(
-          selector: (_, store) => store.isSignedIn,
-          builder: (context, signedIn, _) =>
-              signedIn ? const HomePage() : _buildSignIn(context),
+        builder = (context) => _guard(
+          SignedInScope(
+            onOpenProfile: () => Navigator.of(context).pushNamed(_profile),
+          ),
+        );
+      case _profile:
+        builder = (_) => _guard(
+          ChangeNotifierProvider(
+            create: (context) => ProfileViewModel(
+              context.read<AccountService>(),
+              context.read<DeviceSecurityService>(),
+            )..load(),
+            child: const ProfilePage(),
+          ),
         );
       default:
         return null;
@@ -118,13 +133,19 @@ class AppRouter {
     );
   }
 
+  Widget _guard(Widget child) => Selector<SessionStore, bool>(
+    selector: (_, store) => store.isSignedIn,
+    builder: (context, signedIn, _) => signedIn ? child : _buildSignIn(context),
+  );
+
   Widget _buildSignIn(BuildContext context) => ChangeNotifierProvider(
     create: (context) => SignInViewModel(
       context.read<SessionStore>(),
       context.read<DeviceSecurityService>(),
     ),
     child: SignInPage(
-      onSignedIn: () => _replaceCurrentRoute(context, _home),
+      onSignedIn: () =>
+          Navigator.of(context).pushNamedAndRemoveUntil(_home, (_) => false),
       onRecoverPassword: () =>
           Navigator.of(context).pushNamed('/password-recovery'),
       onRegister: () => Navigator.of(context).pushNamed(_registration),
