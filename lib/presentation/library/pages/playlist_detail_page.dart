@@ -36,15 +36,49 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           body: ListView(
             children: [
               if (detail != null) ...[
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(detail.playlist.description),
-                ),
+                if (detail.playlist.description.trim().isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.playlistDescription,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          detail.playlist.description,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(height: 1.5),
+                        ),
+                      ],
+                    ),
+                  ),
                 for (final track in detail.tracks) TrackRow(track: track),
                 if (detail.tracks.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(s.noTracks),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 32,
+                    ),
+                    child: Text(
+                      s.noTracks,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
               ],
               if (_model.isLoading)
