@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../application/library/services/playlist_service.dart';
 import '../../../core/models/playlist.dart';
 import '../../l10n/app_localizations.dart';
+import '../../scrolling/widgets/app_scrollbar.dart';
 
 class PlaylistEditorDialog extends StatefulWidget {
   const PlaylistEditorDialog({super.key, this.playlist});
@@ -73,13 +74,18 @@ class _PlaylistEditorDialogState extends State<PlaylistEditorDialog> {
                       ? s.playlistNameRequired
                       : null,
                 ),
-                TextFormField(
-                  controller: _description,
-                  enabled: !_saving,
-                  decoration: InputDecoration(labelText: s.playlistDescription),
-                  minLines: 1,
-                  maxLines: null,
-                  keyboardType: TextInputType.multiline,
+                AppScrollbar(
+                  builder: (context, scrollController) => TextFormField(
+                    controller: _description,
+                    scrollController: scrollController,
+                    enabled: !_saving,
+                    decoration: InputDecoration(
+                      labelText: s.playlistDescription,
+                    ),
+                    minLines: 1,
+                    maxLines: 4,
+                    keyboardType: TextInputType.multiline,
+                  ),
                 ),
                 if (_error) Text(s.playlistActionError),
               ],

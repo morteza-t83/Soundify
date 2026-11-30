@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../application/catalog/services/catalog_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../library/widgets/add_to_playlist_button.dart';
+import '../../scrolling/widgets/app_scrollbar.dart';
 import '../view_models/catalog_section_state.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/track_row.dart';
@@ -31,12 +32,19 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      children: [
-        _CatalogSection(title: strings.featuredTracks, state: _model.featured),
-        _CatalogSection(title: strings.allTracks, state: _model.allTracks),
-      ],
+    return AppScrollbar(
+      builder: (context, scrollController) => ListView(
+        controller: scrollController,
+        primary: false,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        children: [
+          _CatalogSection(
+            title: strings.featuredTracks,
+            state: _model.featured,
+          ),
+          _CatalogSection(title: strings.allTracks, state: _model.allTracks),
+        ],
+      ),
     );
   }
 }

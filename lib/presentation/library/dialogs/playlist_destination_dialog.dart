@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../application/library/services/playlist_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../../scrolling/widgets/app_scrollbar.dart';
 import '../view_models/playlists_view_model.dart';
 
 class PlaylistDestinationDialog extends StatefulWidget {
@@ -58,33 +59,37 @@ class _PlaylistDestinationDialogState extends State<PlaylistDestinationDialog> {
         height: 360,
         child: ListenableBuilder(
           listenable: _model,
-          builder: (context, _) => ListView(
-            children: [
-              if (_message != null) Text(_message!),
-              if (_saving) const LinearProgressIndicator(),
-              for (final playlist in _model.playlists)
-                ListTile(
-                  title: Text(playlist.name),
-                  enabled: !_saving,
-                  onTap: () => _add(playlist.id),
-                ),
-              if (_model.isLoading)
-                const Center(child: CircularProgressIndicator())
-              else if (_model.hasError) ...[
-                Text(strings.playlistLoadError),
-                TextButton(
-                  onPressed: _model.loadMore,
-                  child: Text(strings.retry),
-                ),
-              ] else ...[
-                if (_model.playlists.isEmpty) Text(strings.noPlaylists),
-                if (_model.hasMore)
+          builder: (context, _) => AppScrollbar(
+            builder: (context, scrollController) => ListView(
+              controller: scrollController,
+              primary: false,
+              children: [
+                if (_message != null) Text(_message!),
+                if (_saving) const LinearProgressIndicator(),
+                for (final playlist in _model.playlists)
+                  ListTile(
+                    title: Text(playlist.name),
+                    enabled: !_saving,
+                    onTap: () => _add(playlist.id),
+                  ),
+                if (_model.isLoading)
+                  const Center(child: CircularProgressIndicator())
+                else if (_model.hasError) ...[
+                  Text(strings.playlistLoadError),
                   TextButton(
                     onPressed: _model.loadMore,
-                    child: Text(strings.loadMore),
+                    child: Text(strings.retry),
                   ),
+                ] else ...[
+                  if (_model.playlists.isEmpty) Text(strings.noPlaylists),
+                  if (_model.hasMore)
+                    TextButton(
+                      onPressed: _model.loadMore,
+                      child: Text(strings.loadMore),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

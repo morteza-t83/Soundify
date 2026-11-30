@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../application/library/services/playlist_service.dart';
 import '../../../core/models/playlist.dart';
 import '../../l10n/app_localizations.dart';
+import '../../scrolling/widgets/app_scrollbar.dart';
 import '../dialogs/playlist_editor_dialog.dart';
 import '../view_models/playlists_view_model.dart';
 
@@ -85,65 +86,87 @@ class _LibraryPageState extends State<LibraryPage> {
               children: [
                 ListenableBuilder(
                   listenable: _model,
-                  builder: (context, _) => ListView(
-                    children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          onPressed: _model.isLoading ? null : () => _edit(),
-                          icon: const Icon(Icons.add),
-                          label: Text(s.createPlaylist),
-                        ),
-                      ),
-                      for (final playlist in _model.playlists)
-                        ListTile(
-                          title: Text(playlist.name),
-                          subtitle: Text(playlist.description),
-                          onTap: () => widget.onOpenPlaylist(playlist.id),
-                          trailing: _deleting.contains(playlist.id)
-                              ? const CircularProgressIndicator()
-                              : PopupMenuButton<String>(
-                                  onSelected: (action) => action == 'edit'
-                                      ? _edit(playlist)
-                                      : _delete(playlist),
-                                  itemBuilder: (_) => [
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      enabled: !_model.isLoading,
-                                      child: Text(s.editPlaylist),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      enabled: !_model.isLoading,
-                                      child: Text(s.deletePlaylist),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      if (_model.isLoading)
-                        const Center(child: CircularProgressIndicator())
-                      else if (_model.hasError) ...[
-                        Text(s.playlistLoadError),
-                        TextButton(
-                          onPressed: _model.loadMore,
-                          child: Text(s.retry),
-                        ),
-                      ] else ...[
-                        if (_model.playlists.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(s.noPlaylists),
+                  builder: (context, _) => AppScrollbar(
+                    builder: (context, scrollController) => ListView(
+                      controller: scrollController,
+                      primary: false,
+                      children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: _model.isLoading ? null : () => _edit(),
+                            icon: const Icon(Icons.add),
+                            label: Text(s.createPlaylist),
                           ),
-                        if (_model.hasMore)
+                        ),
+                        for (final playlist in _model.playlists)
+                          ListTile(
+                            title: Text(playlist.name),
+                            subtitle: Text(playlist.description),
+                            onTap: () => widget.onOpenPlaylist(playlist.id),
+                            trailing: _deleting.contains(playlist.id)
+                                ? const CircularProgressIndicator()
+                                : PopupMenuButton<String>(
+                                    onSelected: (action) => action == 'edit'
+                                        ? _edit(playlist)
+                                        : _delete(playlist),
+                                    itemBuilder: (_) => [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        enabled: !_model.isLoading,
+                                        child: Text(s.editPlaylist),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        enabled: !_model.isLoading,
+                                        child: Text(s.deletePlaylist),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        if (_model.isLoading)
+                          const Center(child: CircularProgressIndicator())
+                        else if (_model.hasError) ...[
+                          Text(s.playlistLoadError),
                           TextButton(
                             onPressed: _model.loadMore,
-                            child: Text(s.loadMore),
+                            child: Text(s.retry),
                           ),
+                        ] else ...[
+                          if (_model.playlists.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(s.noPlaylists),
+                            ),
+                          if (_model.hasMore)
+                            TextButton(
+                              onPressed: _model.loadMore,
+                              child: Text(s.loadMore),
+                            ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-                Center(child: Text(s.favoritesPending)),
+                AppScrollbar(
+                  builder: (context, scrollController) => LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      controller: scrollController,
+                      primary: false,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(s.favoritesPending),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
