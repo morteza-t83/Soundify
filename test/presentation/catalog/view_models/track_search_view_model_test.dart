@@ -288,6 +288,9 @@ class _Request {
 }
 
 class _CatalogRepository implements CatalogRepository {
+  @override
+  Future<Track> getTrack(String id) => throw UnimplementedError();
+
   final requests = <_Request>[];
 
   @override

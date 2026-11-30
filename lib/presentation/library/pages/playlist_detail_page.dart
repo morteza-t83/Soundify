@@ -4,10 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../application/library/services/playlist_service.dart';
+import '../../../application/library/stores/favorites_store.dart';
+import '../../catalog/dialogs/track_details_dialog.dart';
 import '../../catalog/widgets/track_row.dart';
 import '../../l10n/app_localizations.dart';
 import '../view_models/playlist_detail_view_model.dart';
 import '../dialogs/playlist_track_picker_dialog.dart';
+
+enum _TrackAction { details, remove }
 
 class PlaylistDetailPage extends StatefulWidget {
   const PlaylistDetailPage({super.key, required this.id});
@@ -100,12 +104,37 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 for (final track in detail.tracks)
                   TrackRow(
                     track: track,
-                    action: IconButton(
-                      tooltip: s.removeFromPlaylist,
-                      icon: const Icon(Icons.playlist_remove),
-                      onPressed: _model.isLoading || _model.isMutating
-                          ? null
-                          : () => _remove(track.id),
+                    action: PopupMenuButton<_TrackAction>(
+                      onSelected: (action) {
+                        switch (action) {
+                          case _TrackAction.details:
+                            final catalog = context.read<CatalogService>();
+                            final favorites = context.read<FavoritesStore>();
+                            showDialog<void>(
+                              context: context,
+                              builder: (_) => ChangeNotifierProvider.value(
+                                value: favorites,
+                                child: TrackDetailsDialog(
+                                  trackId: track.id,
+                                  catalogService: catalog,
+                                ),
+                              ),
+                            );
+                          case _TrackAction.remove:
+                            _remove(track.id);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: _TrackAction.details,
+                          child: Text(s.trackDetails),
+                        ),
+                        PopupMenuItem(
+                          value: _TrackAction.remove,
+                          enabled: !_model.isLoading && !_model.isMutating,
+                          child: Text(s.removeFromPlaylist),
+                        ),
+                      ],
                     ),
                   ),
                 if (detail.tracks.isEmpty)

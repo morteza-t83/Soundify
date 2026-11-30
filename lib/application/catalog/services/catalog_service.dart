@@ -7,6 +7,15 @@ class CatalogService {
   const CatalogService(this._repository, {this.favorites});
   final CatalogRepository _repository;
   final FavoritesStore? favorites;
+  Future<Track> getTrack(String id) async {
+    final revision = favorites?.revision;
+    final track = await _repository.getTrack(id);
+    if (revision != null) {
+      favorites!.seed([track], requestRevision: revision);
+    }
+    return track;
+  }
+
   Future<PageResult<Track>> listTracks({
     int page = 1,
     String? query,
