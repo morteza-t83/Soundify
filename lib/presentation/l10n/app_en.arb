@@ -128,5 +128,7 @@
   "unlikeTrack": "Unlike track",
   "favoriteActionError": "Could not update favorite. Please try again.",
   "favoritesLoadError": "Could not load favorites. Check your connection and try again.",
-  "noFavorites": "Your liked tracks will appear here."
+  "noFavorites": "Your liked tracks will appear here.",
+  "trackDetails": "Track details",
+  "trackDetailsLoadError": "Could not load track details. Check your connection and try again."
 }

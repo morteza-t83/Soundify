@@ -14,6 +14,22 @@ class ApiCatalogRepository implements CatalogRepository {
   final DioClient _client;
 
   @override
+  Future<Track> getTrack(String id) async {
+    final response = await _client.request<Object?>(
+      '/tracks/${Uri.encodeComponent(id)}',
+      options: Options(extra: {AuthInterceptor.requiresAuthKey: true}),
+    );
+    try {
+      return mapTrack(TrackDto.fromJson(response.data));
+    } on FormatException {
+      throw RequestFailure(
+        kind: RequestFailureKind.unexpected,
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
+  @override
   Future<PageResult<Track>> listTracks({
     int page = 1,
     String? query,

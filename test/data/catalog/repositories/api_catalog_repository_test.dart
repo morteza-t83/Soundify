@@ -56,6 +56,21 @@ void main() {
     expect(page.nextPage, isNull);
     expect(page.items.single.isFavorite, isFalse);
   });
+  test('details authenticate and missing favorite defaults to false', () async {
+    adapter.detail = Map<String, dynamic>.from(
+      (adapter.body['results'] as List).single as Map,
+    )..remove('is_favorite');
+    final track = await repository.getTrack('1');
+    expect(adapter.request.method, 'GET');
+    expect(adapter.request.uri.path, '/api/v1/tracks/1');
+    expect(adapter.request.headers['authorization'], 'Bearer access');
+    expect(track.title, 'Title');
+    expect(track.isFavorite, isFalse);
+    adapter.detail!['is_favorite'] = true;
+    expect((await repository.getTrack('1')).isFavorite, isTrue);
+    adapter.detail!['duration'] = 'invalid';
+    await expectLater(repository.getTrack('1'), throwsA(isA<RequestFailure>()));
+  });
   test('malformed track and pagination become typed failures', () async {
     adapter.body['next'] = 'bad';
     await expectLater(repository.listTracks(), throwsA(isA<RequestFailure>()));
@@ -67,6 +82,7 @@ void main() {
 
 class _Adapter implements HttpClientAdapter {
   late RequestOptions request;
+  Map<String, dynamic>? detail;
   final Map<String, dynamic> body = {
     'next': 'https://example.test/api/v1/tracks?page=3',
     'results': [
@@ -90,7 +106,7 @@ class _Adapter implements HttpClientAdapter {
   ) async {
     request = options;
     return ResponseBody.fromString(
-      jsonEncode(body),
+      jsonEncode(detail ?? body),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
