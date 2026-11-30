@@ -78,6 +78,12 @@ final class _ControlledAppearancePreferences implements AppearancePreferences {
   final pendingSave = Completer<void>();
 
   @override
+  Future<String?> readTheme() async => null;
+
+  @override
+  Future<void> saveTheme(String theme) async {}
+
+  @override
   Future<String?> readLanguageCode() async => null;
 
   @override

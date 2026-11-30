@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
+import 'package:soundify/core/models/appearance_theme.dart';
 import 'package:soundify/application/appearance/stores/appearance_store.dart';
 import 'package:soundify/data/preferences/storage/appearance_preferences.dart';
 
@@ -23,6 +24,50 @@ void main() {
     addTearDown(store.dispose);
     return store;
   }
+
+  test(
+    'theme follows the device by default and ignores unknown saved values',
+    () async {
+      final store = createStore();
+      expect(store.theme, AppearanceTheme.system);
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.withData({
+            'appearance_theme': 'unknown',
+          });
+      await store.load();
+      expect(store.theme, AppearanceTheme.system);
+    },
+  );
+
+  test('each theme choice survives a new store', () async {
+    final store = createStore();
+    for (final theme in [
+      AppearanceTheme.dark,
+      AppearanceTheme.light,
+      AppearanceTheme.system,
+    ]) {
+      await store.setTheme(theme);
+      final restarted = createStore();
+      await restarted.load();
+      expect(restarted.theme, theme);
+    }
+  });
+
+  test('theme applies immediately and rolls back a failed save', () async {
+    final backend = _ControlledPreferences();
+    SharedPreferencesAsyncPlatform.instance = backend;
+    final store = createStore();
+    final save = store.setTheme(AppearanceTheme.dark);
+    expect(store.theme, AppearanceTheme.dark);
+    expect(store.isSavingTheme, isTrue);
+    await store.setTheme(AppearanceTheme.light);
+    expect(store.theme, AppearanceTheme.dark);
+    final failure = expectLater(save, throwsStateError);
+    backend.write.completeError(StateError('Write rejected'));
+    await failure;
+    expect(store.theme, AppearanceTheme.system);
+    expect(store.isSavingTheme, isFalse);
+  });
 
   test('a saved language is published and loaded by a new store', () async {
     final store = createStore();

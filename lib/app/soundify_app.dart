@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/models/appearance_theme.dart';
 import '../application/appearance/stores/appearance_store.dart';
 import '../presentation/l10n/app_localizations.dart';
 import 'app_dependencies.dart';
@@ -64,13 +65,12 @@ class _SoundifyAppState extends State<SoundifyApp> {
         Provider.value(value: dependencies.accountService),
         Provider.value(value: dependencies.biometricSignInService),
       ],
-      child: Selector<AppearanceStore, Locale?>(
-        selector: (_, store) => store.locale,
-        builder: (context, locale, _) => MaterialApp(
+      child: Consumer<AppearanceStore>(
+        builder: (context, appearance, _) => MaterialApp(
           navigatorKey: _navigatorKey,
           title: 'Soundify',
           debugShowCheckedModeBanner: false,
-          locale: locale,
+          locale: appearance.locale,
           localeResolutionCallback: (deviceLocale, supportedLocales) {
             return supportedLocales.firstWhere(
               (supported) =>
@@ -83,6 +83,17 @@ class _SoundifyAppState extends State<SoundifyApp> {
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
           ),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.deepPurple,
+              brightness: Brightness.dark,
+            ),
+          ),
+          themeMode: switch (appearance.theme) {
+            AppearanceTheme.system => ThemeMode.system,
+            AppearanceTheme.light => ThemeMode.light,
+            AppearanceTheme.dark => ThemeMode.dark,
+          },
           onGenerateInitialRoutes: _router.initialRoutes,
           onGenerateRoute: _router.generateRoute,
         ),

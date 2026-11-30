@@ -89,5 +89,12 @@
   "biometricReason": "Authenticate to unlock your Soundify session",
   "biometricRetry": "Unlock with biometrics",
   "biometricEnabled": "Biometric sign-in",
-  "biometricUnavailable": "Biometrics unavailable or preference could not be saved"
+  "biometricUnavailable": "Biometrics unavailable or preference could not be saved",
+  "appearanceSettings": "Appearance",
+  "theme": "Theme",
+  "themeSystem": "Follow device",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSaveError": "Could not save the theme. Try again.",
+  "close": "Close"
 }

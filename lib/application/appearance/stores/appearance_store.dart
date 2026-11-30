@@ -2,6 +2,7 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/models/appearance_theme.dart';
 import '../../../data/preferences/storage/appearance_preferences.dart';
 
 class AppearanceStore extends ChangeNotifier {
@@ -10,6 +11,11 @@ class AppearanceStore extends ChangeNotifier {
   final AppearancePreferences _preferences;
   final List<Locale> _supportedLocales;
   Locale? _locale;
+  AppearanceTheme _theme = AppearanceTheme.system;
+  bool _isSavingTheme = false;
+
+  AppearanceTheme get theme => _theme;
+  bool get isSavingTheme => _isSavingTheme;
   bool _isSavingLanguage = false;
   bool _disposed = false;
 
@@ -18,7 +24,14 @@ class AppearanceStore extends ChangeNotifier {
 
   Future<void> load() async {
     final languageCode = await _preferences.readLanguageCode();
-    if (_disposed || languageCode == null) return;
+    final savedTheme = await _preferences.readTheme();
+    if (_disposed) return;
+    _theme = AppearanceTheme.values.firstWhere(
+      (theme) => theme.name == savedTheme,
+      orElse: () => AppearanceTheme.system,
+    );
+    notifyListeners();
+    if (languageCode == null) return;
     final locale = Locale(languageCode);
     if (!_supportedLocales.contains(locale) || locale == _locale) return;
     _locale = locale;
@@ -39,6 +52,23 @@ class AppearanceStore extends ChangeNotifier {
       if (!_disposed) _locale = locale;
     } finally {
       _isSavingLanguage = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> setTheme(AppearanceTheme theme) async {
+    if (_disposed || _isSavingTheme || theme == _theme) return;
+    final previous = _theme;
+    _theme = theme;
+    _isSavingTheme = true;
+    notifyListeners();
+    try {
+      await _preferences.saveTheme(theme.name);
+    } catch (_) {
+      if (!_disposed) _theme = previous;
+      rethrow;
+    } finally {
+      _isSavingTheme = false;
       if (!_disposed) notifyListeners();
     }
   }
