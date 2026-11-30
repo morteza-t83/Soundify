@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../application/catalog/services/catalog_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../view_models/catalog_section_state.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/track_row.dart';
 

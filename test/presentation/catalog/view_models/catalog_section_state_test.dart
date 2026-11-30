@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soundify/core/models/page_result.dart';
 import 'package:soundify/core/models/track.dart';
-import 'package:soundify/presentation/catalog/view_models/home_view_model.dart';
+import 'package:soundify/presentation/catalog/view_models/catalog_section_state.dart';
 
 const track = Track(
   id: '1',

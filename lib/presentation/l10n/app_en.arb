@@ -101,5 +101,8 @@
   "allTracks": "All Tracks",
   "noTracks": "No tracks available.",
   "catalogLoadError": "Could not load tracks. Check your connection and try again.",
-  "loadMore": "Load more"
+  "loadMore": "Load more",
+  "searchHint": "Title, artist, or album",
+  "searchPrompt": "Enter a search query.",
+  "noSearchResults": "No tracks found."
 }
