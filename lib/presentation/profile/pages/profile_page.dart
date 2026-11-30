@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../application/auth/stores/session_store.dart';
 import '../../../core/models/device_security_status.dart';
+import '../../appearance/dialogs/appearance_settings_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../view_models/profile_view_model.dart';
 
@@ -91,6 +92,14 @@ class ProfilePage extends StatelessWidget {
             }),
           ),
           const SizedBox(height: 24),
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(strings.appearanceSettings),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => const AppearanceSettingsDialog(),
+            ),
+          ),
           FilledButton.icon(
             onPressed: () => unawaited(_signOut(context)),
             icon: const Icon(Icons.logout),
