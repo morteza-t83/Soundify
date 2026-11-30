@@ -96,5 +96,10 @@
   "themeLight": "Light",
   "themeDark": "Dark",
   "themeSaveError": "Could not save the theme. Try again.",
-  "close": "Close"
+  "close": "Close",
+  "featuredTracks": "Featured",
+  "allTracks": "All Tracks",
+  "noTracks": "No tracks available.",
+  "catalogLoadError": "Could not load tracks. Check your connection and try again.",
+  "loadMore": "Load more"
 }
