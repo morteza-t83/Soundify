@@ -28,7 +28,7 @@ class TrackSearchViewModel extends ChangeNotifier {
     _results?.dispose();
     _results = null;
     final trimmedQuery = query.trim();
-    if (trimmedQuery.length >= 3) {
+    if (trimmedQuery.isNotEmpty) {
       final results = CatalogSectionState(
         (page) => _service.listTracks(page: page, query: trimmedQuery),
       );

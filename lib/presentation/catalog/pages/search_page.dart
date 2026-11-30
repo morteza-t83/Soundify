@@ -55,7 +55,7 @@ class _SearchPageState extends State<SearchPage> {
                 if (!_model.canSearch)
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(strings.searchMinimum),
+                    child: Text(strings.searchPrompt),
                   )
                 else if (_model.isLoading)
                   const Center(child: CircularProgressIndicator())

@@ -20,6 +20,26 @@ const track = Track(
 );
 
 void main() {
+  test('a single-character trimmed query searches after 300 ms', () {
+    fakeAsync((clock) {
+      final repository = _CatalogRepository();
+      final model = TrackSearchViewModel(CatalogService(repository));
+      model.updateQuery('  a  ');
+      expect(model.canSearch, isTrue);
+      clock.elapse(const Duration(milliseconds: 299));
+      expect(repository.requests, isEmpty);
+      clock.elapse(const Duration(milliseconds: 1));
+      expect(repository.requests.single.query, 'a');
+      repository.requests.single.response.complete(
+        PageResult(items: [track], nextPage: null),
+      );
+      clock.flushMicrotasks();
+      expect(model.tracks, [track]);
+      expect(model.isLoading, isFalse);
+      model.dispose();
+    });
+  });
+
   test('old query response cannot replace newer query results', () {
     fakeAsync((clock) {
       final repository = _CatalogRepository();
@@ -43,41 +63,41 @@ void main() {
       model.dispose();
     });
   });
-  test(
-    'trims input, requires three characters, and debounces the last edit',
-    () {
-      fakeAsync((clock) {
-        final repository = _CatalogRepository();
-        final model = TrackSearchViewModel(CatalogService(repository));
-        model.updateQuery('  ab  ');
-        clock.elapse(const Duration(seconds: 1));
-        expect(repository.requests, isEmpty);
-        expect(model.canSearch, isFalse);
-        expect(model.hasMore, isFalse);
-        expect(model.isLoading, isFalse);
-        model.updateQuery('  abc  ');
-        clock.elapse(const Duration(milliseconds: 299));
-        expect(repository.requests, isEmpty);
-        model.updateQuery('  album  ');
-        clock.elapse(const Duration(milliseconds: 299));
-        expect(repository.requests, isEmpty);
-        clock.elapse(const Duration(milliseconds: 1));
-        expect(repository.requests.single.query, 'album');
-        expect(repository.requests.single.page, 1);
-        expect(model.isLoading, isTrue);
-        repository.requests.single.response.complete(
-          PageResult(items: [track], nextPage: null),
-        );
-        clock.flushMicrotasks();
-        expect(model.tracks, [track]);
-        expect(model.isLoading, isFalse);
-        model.dispose();
-      });
-    },
-  );
+  test('ignores empty input, trims queries, and debounces the last edit', () {
+    fakeAsync((clock) {
+      final repository = _CatalogRepository();
+      final model = TrackSearchViewModel(CatalogService(repository));
+      model.updateQuery('');
+      clock.elapse(const Duration(seconds: 1));
+      expect(repository.requests, isEmpty);
+      model.updateQuery('  \t  ');
+      clock.elapse(const Duration(seconds: 1));
+      expect(repository.requests, isEmpty);
+      expect(model.canSearch, isFalse);
+      expect(model.hasMore, isFalse);
+      expect(model.isLoading, isFalse);
+      model.updateQuery('  a  ');
+      clock.elapse(const Duration(milliseconds: 299));
+      expect(repository.requests, isEmpty);
+      model.updateQuery('  ab  ');
+      clock.elapse(const Duration(milliseconds: 299));
+      expect(repository.requests, isEmpty);
+      clock.elapse(const Duration(milliseconds: 1));
+      expect(repository.requests.single.query, 'ab');
+      expect(repository.requests.single.page, 1);
+      expect(model.isLoading, isTrue);
+      repository.requests.single.response.complete(
+        PageResult(items: [track], nextPage: null),
+      );
+      clock.flushMicrotasks();
+      expect(model.tracks, [track]);
+      expect(model.isLoading, isFalse);
+      model.dispose();
+    });
+  });
 
   test(
-    'old page is ignored during debounce and short input clears results',
+    'old page is ignored during debounce and empty input clears results',
     () {
       fakeAsync((clock) {
         final repository = _CatalogRepository();
@@ -103,7 +123,7 @@ void main() {
         clock.elapse(const Duration(milliseconds: 300));
         expect(repository.requests.last.query, 'newer');
         expect(repository.requests.last.page, 1);
-        model.updateQuery(' a ');
+        model.updateQuery(' \t ');
         repository.requests.last.response.complete(
           PageResult(items: [track], nextPage: 2),
         );
