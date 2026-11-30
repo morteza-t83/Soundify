@@ -58,7 +58,12 @@ class PlaybackStore extends ChangeNotifier {
     _duration = null;
     notifyListeners();
     try {
-      await _engine.load(_queue[index], requestId: requestId);
+      await _engine.load(
+        _queue[index],
+        requestId: requestId,
+        queue: _queue,
+        startIndex: index,
+      );
       if (!_isCurrent(requestId) || _hasError) return;
       _isLoading = false;
       _isLoadingSource = false;
@@ -81,6 +86,11 @@ class PlaybackStore extends ChangeNotifier {
         _hasError ||
         _completed) {
       return;
+    }
+    final queueIndex = event.queueIndex;
+    if (queueIndex != null && queueIndex >= 0 && queueIndex < _queue.length) {
+      if (_currentIndex != queueIndex) _duration = null;
+      _currentIndex = queueIndex;
     }
     if (event.phase == PlaybackPhase.failed) {
       _fail(event.requestId);

@@ -9,6 +9,7 @@ class PlaybackEvent {
     this.playing = false,
     this.position = Duration.zero,
     this.duration,
+    this.queueIndex,
   });
 
   final int requestId;
@@ -16,11 +17,17 @@ class PlaybackEvent {
   final bool playing;
   final Duration position;
   final Duration? duration;
+  final int? queueIndex;
 }
 
 abstract interface class PlaybackEngine {
   Stream<PlaybackEvent> get events;
-  Future<void> load(Track track, {required int requestId});
+  Future<void> load(
+    Track track, {
+    required int requestId,
+    List<Track>? queue,
+    int? startIndex,
+  });
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);

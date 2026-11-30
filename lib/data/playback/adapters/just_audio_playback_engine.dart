@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:just_audio/just_audio.dart' hide PlaybackEvent;
+import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../../core/models/track.dart';
 import 'playback_engine.dart';
@@ -12,12 +13,13 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
   int _generation = 0;
   int? _requestId;
   bool _disposed = false;
+  bool _loading = false;
 
   @override
   Stream<PlaybackEvent> get events => _events.stream;
 
   void _emit(int requestId, {bool failed = false}) {
-    if (_disposed || requestId != _requestId) return;
+    if (_disposed || _loading || requestId != _requestId) return;
     _events.add(
       PlaybackEvent(
         requestId: requestId,
@@ -33,12 +35,19 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
         playing: _player.playing,
         position: _player.position,
         duration: _player.duration,
+        queueIndex: _player.currentIndex,
       ),
     );
   }
 
   @override
-  Future<void> load(Track track, {required int requestId}) async {
+  Future<void> load(
+    Track track, {
+    required int requestId,
+    List<Track>? queue,
+    int? startIndex,
+  }) async {
+    _loading = true;
     final generation = ++_generation;
     _requestId = null;
     final subscriptions = List.of(_subscriptions);
@@ -51,12 +60,36 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
     if (_disposed || generation != _generation) return;
     _requestId = requestId;
     _subscriptions.addAll([
+      _player.currentIndexStream.listen((_) => _emit(requestId)),
       _player.playerStateStream.listen((_) => _emit(requestId)),
       _player.positionStream.listen((_) => _emit(requestId)),
       _player.durationStream.listen((_) => _emit(requestId)),
       _player.errorStream.listen((_) => _emit(requestId, failed: true)),
     ]);
-    await _player.setUrl(track.streamUrl, initialPosition: Duration.zero);
+    await _player.setAudioSources(
+      (queue ?? [track])
+          .map(
+            (item) => AudioSource.uri(
+              Uri.parse(item.streamUrl),
+              tag: MediaItem(
+                id: item.id,
+                title: item.title,
+                artist: item.artist,
+                album: item.album,
+                duration: item.duration,
+                artUri: item.coverUrl.isEmpty
+                    ? null
+                    : Uri.tryParse(item.coverUrl),
+              ),
+            ),
+          )
+          .toList(),
+      initialIndex: startIndex ?? 0,
+      initialPosition: Duration.zero,
+    );
+    if (_disposed || generation != _generation) return;
+    _loading = false;
+    _emit(requestId);
   }
 
   @override

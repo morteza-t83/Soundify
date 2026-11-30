@@ -35,6 +35,8 @@ void main() {
       expect(store.currentTrack?.id, '1');
       expect(engine.loads.single.streamUrl, 'https://example.com/1.mp3');
       expect(store.isPlaying, isTrue);
+      expect(engine.queue?.map((track) => track.id), ['3', '1', '2']);
+      expect(engine.startIndex, 1);
       expect(() => store.queue.clear(), throwsUnsupportedError);
     },
   );
@@ -74,6 +76,41 @@ void main() {
       expect(engine.pauses, 1);
       expect(engine.plays, 2);
       expect(engine.loads, hasLength(1));
+    },
+  );
+
+  test(
+    'background queue navigation updates the shared current track',
+    () async {
+      await store.playQueue([
+        track('1'),
+        track('2'),
+        track('3'),
+      ], startIndex: 0);
+      engine.emit(queueIndex: 1, position: const Duration(seconds: 8));
+      expect(store.currentTrack?.id, '2');
+      expect(store.position, const Duration(seconds: 8));
+      expect(engine.loads, hasLength(1));
+      engine.emit(queueIndex: 0, playing: false);
+      expect(store.currentTrack?.id, '1');
+      expect(store.isPlaying, isFalse);
+      await store.next();
+      expect(engine.loads.last.id, '2');
+    },
+  );
+
+  test(
+    'background failure retains the remotely selected track for retry',
+    () async {
+      await store.playQueue([track('1'), track('2')], startIndex: 0);
+      engine.emit(queueIndex: 1);
+      engine.emit(phase: PlaybackPhase.failed);
+      expect(store.currentTrack?.id, '2');
+      expect(store.hasError, isTrue);
+      await store.retry();
+      expect(engine.loads.last.id, '2');
+      expect(engine.startIndex, 1);
+      expect(store.queue, hasLength(2));
     },
   );
 
@@ -236,6 +273,8 @@ class FakePlaybackEngine implements PlaybackEngine {
   final controller = StreamController<PlaybackEvent>.broadcast(sync: true);
   final loads = <Track>[];
   final seeks = <Duration>[];
+  List<Track>? queue;
+  int? startIndex;
   int requestId = 0;
   int plays = 0;
   int pauses = 0;
@@ -247,6 +286,7 @@ class FakePlaybackEngine implements PlaybackEngine {
 
   void emit({
     int? requestId,
+    int? queueIndex,
     PlaybackPhase phase = PlaybackPhase.ready,
     bool playing = true,
     Duration position = Duration.zero,
@@ -255,6 +295,7 @@ class FakePlaybackEngine implements PlaybackEngine {
     controller.add(
       PlaybackEvent(
         requestId: requestId ?? this.requestId,
+        queueIndex: queueIndex,
         phase: phase,
         playing: playing,
         position: position,
@@ -266,7 +307,14 @@ class FakePlaybackEngine implements PlaybackEngine {
   @override
   Stream<PlaybackEvent> get events => controller.stream;
   @override
-  Future<void> load(Track track, {required int requestId}) async {
+  Future<void> load(
+    Track track, {
+    required int requestId,
+    List<Track>? queue,
+    int? startIndex,
+  }) async {
+    this.queue = queue;
+    this.startIndex = startIndex;
     loads.add(track);
     this.requestId = requestId;
     if (loadFailure case final failure?) throw failure;
