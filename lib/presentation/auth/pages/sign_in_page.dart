@@ -14,11 +14,13 @@ class SignInPage extends StatefulWidget {
     super.key,
     required this.onSignedIn,
     required this.onRegister,
+    required this.onRecoverPassword,
     required this.onVerificationRequired,
   });
 
   final VoidCallback onSignedIn;
   final VoidCallback onRegister;
+  final VoidCallback onRecoverPassword;
   final ValueChanged<String> onVerificationRequired;
 
   @override
@@ -185,6 +187,10 @@ class _SignInPageState extends State<SignInPage> {
                   TextButton(
                     onPressed: isSubmitting ? null : widget.onRegister,
                     child: Text(strings.register),
+                  ),
+                  TextButton(
+                    onPressed: isSubmitting ? null : widget.onRecoverPassword,
+                    child: Text(strings.forgotPassword),
                   ),
                   if (deviceStatusMessage != null) ...[
                     const SizedBox(height: 8),

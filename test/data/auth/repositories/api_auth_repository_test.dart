@@ -6,6 +6,41 @@ import 'package:soundify/core/network/dio_client.dart';
 import 'package:soundify/data/auth/repositories/api_auth_repository.dart';
 
 void main() {
+  test(
+    'password recovery uses its own public endpoints and payloads',
+    () async {
+      final adapter = _Adapter();
+      final client = DioClient(
+        baseUrl: 'https://example.test/api/v1',
+        readAccessToken: () => 'unused-token',
+        adapter: adapter,
+      );
+      addTearDown(client.close);
+      final repository = ApiAuthRepository(client);
+      expect(
+        await repository.requestPasswordReset('listener@example.com'),
+        const Duration(seconds: 25),
+      );
+      expect(adapter.request.uri.path, '/api/v1/auth/password/reset/request');
+      expect(adapter.request.method, 'POST');
+      expect(adapter.request.data, {'email': 'listener@example.com'});
+      expect(adapter.request.headers['authorization'], isNull);
+      await repository.resetPassword(
+        email: 'listener@example.com',
+        code: '012345',
+        newPassword: 'new-password',
+      );
+      expect(adapter.request.uri.path, '/api/v1/auth/password/reset/confirm');
+      expect(adapter.request.method, 'POST');
+      expect(adapter.request.data, {
+        'email': 'listener@example.com',
+        'code': '012345',
+        'new_password': 'new-password',
+      });
+      expect(adapter.request.headers['authorization'], isNull);
+    },
+  );
+
   for (final body in [
     '{}',
     '{"resend_after":0}',
