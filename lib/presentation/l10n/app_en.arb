@@ -104,5 +104,19 @@
   "loadMore": "Load more",
   "searchHint": "Title, artist, or album",
   "searchPrompt": "Enter a search query.",
-  "noSearchResults": "No tracks found."
+  "noSearchResults": "No tracks found.",
+  "playlists": "Playlists",
+  "favorites": "Favorites",
+  "favoritesPending": "Your favorites will appear here.",
+  "createPlaylist": "Create playlist",
+  "editPlaylist": "Edit playlist",
+  "deletePlaylist": "Delete playlist",
+  "deletePlaylistConfirmation": "Delete this playlist?",
+  "playlistName": "Name",
+  "playlistDescription": "Description",
+  "playlistNameRequired": "Enter a playlist name.",
+  "save": "Save",
+  "noPlaylists": "No playlists yet.",
+  "playlistLoadError": "Could not load playlists. Check your connection and retry.",
+  "playlistActionError": "Could not save your change. Try again."
 }

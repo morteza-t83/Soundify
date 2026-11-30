@@ -64,6 +64,7 @@ class _SoundifyAppState extends State<SoundifyApp> {
         Provider.value(value: dependencies.deviceSecurityService),
         Provider.value(value: dependencies.accountService),
         Provider.value(value: dependencies.catalogService),
+        Provider.value(value: dependencies.playlistService),
         Provider.value(value: dependencies.biometricSignInService),
       ],
       child: Consumer<AppearanceStore>(

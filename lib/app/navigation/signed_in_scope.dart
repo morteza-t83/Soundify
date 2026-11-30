@@ -6,9 +6,14 @@ import '../../presentation/library/pages/library_page.dart';
 import '../../presentation/navigation/widgets/signed_in_shell.dart';
 
 class SignedInScope extends StatefulWidget {
-  const SignedInScope({super.key, required this.onOpenProfile});
+  const SignedInScope({
+    super.key,
+    required this.onOpenProfile,
+    required this.onOpenPlaylist,
+  });
 
   final VoidCallback onOpenProfile;
+  final ValueChanged<int> onOpenPlaylist;
 
   @override
   State<SignedInScope> createState() => _SignedInScopeState();
@@ -22,6 +27,10 @@ class _SignedInScopeState extends State<SignedInScope> {
     selectedIndex: _selectedIndex,
     onTabSelected: (index) => setState(() => _selectedIndex = index),
     onOpenProfile: widget.onOpenProfile,
-    pages: const [HomePage(), SearchPage(), LibraryPage()],
+    pages: [
+      const HomePage(),
+      const SearchPage(),
+      LibraryPage(onOpenPlaylist: widget.onOpenPlaylist),
+    ],
   );
 }

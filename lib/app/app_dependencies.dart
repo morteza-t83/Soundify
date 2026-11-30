@@ -1,3 +1,5 @@
+import '../application/library/services/playlist_service.dart';
+import '../data/library/repositories/api_playlist_repository.dart';
 import '../application/catalog/services/catalog_service.dart';
 import '../data/catalog/repositories/api_catalog_repository.dart';
 
@@ -35,6 +37,7 @@ class AppDependencies {
     );
     final authRepository = ApiAuthRepository(_apiClient);
     accountService = AccountService(authRepository);
+    playlistService = PlaylistService(ApiPlaylistRepository(_apiClient));
     catalogService = CatalogService(ApiCatalogRepository(_apiClient));
     sessionStore = SessionStore(
       authRepository,
@@ -58,6 +61,7 @@ class AppDependencies {
   );
   late final SessionStore sessionStore;
   late final AccountService accountService;
+  late final PlaylistService playlistService;
   late final CatalogService catalogService;
   late final DioClient _apiClient;
 

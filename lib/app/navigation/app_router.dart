@@ -1,3 +1,5 @@
+import '../../presentation/library/pages/playlist_detail_page.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -59,7 +61,9 @@ class AppRouter {
 
   Route<void>? generateRoute(RouteSettings settings) {
     final name = settings.name;
-    final destination = (name == _home || name == _profile) && !_isSignedIn()
+    final destination =
+        (name == _home || name == _profile || name == '/playlist') &&
+            !_isSignedIn()
         ? _signIn
         : name;
     final WidgetBuilder builder;
@@ -116,8 +120,14 @@ class AppRouter {
         builder = (context) => _guard(
           SignedInScope(
             onOpenProfile: () => Navigator.of(context).pushNamed(_profile),
+            onOpenPlaylist: (id) =>
+                Navigator.of(context).pushNamed('/playlist', arguments: id),
           ),
         );
+      case '/playlist':
+        final id = settings.arguments;
+        if (id is! int) return null;
+        builder = (_) => _guard(PlaylistDetailPage(id: id));
       case _profile:
         builder = (_) => _guard(
           ChangeNotifierProvider(
