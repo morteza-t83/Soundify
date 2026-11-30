@@ -137,5 +137,10 @@
   "pause": "Pause",
   "previousTrack": "Previous track",
   "nextTrack": "Next track",
-  "playbackError": "Could not play this track. Try again."
+  "playbackError": "Could not play this track. Try again.",
+  "equalizer": "Equalizer",
+  "equalizerNormal": "Normal",
+  "equalizerBassBoost": "Bass Boost",
+  "equalizerTrebleBoost": "Treble Boost",
+  "equalizerUnavailable": "Equalizer presets are unavailable on this device. Normal playback is still available."
 }

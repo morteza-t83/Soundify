@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soundify/application/playback/stores/playback_store.dart';
 import 'package:soundify/core/models/track.dart';
+import 'package:soundify/core/models/equalizer_preset.dart';
 import 'package:soundify/data/playback/adapters/playback_engine.dart';
 
 Track track(String id) => Track(
@@ -24,6 +25,56 @@ void main() {
     store = PlaybackStore(engine);
   });
   tearDown(() => store.dispose());
+
+  test('presets apply to the same player and survive track changes', () async {
+    expect(store.equalizerPreset, EqualizerPreset.normal);
+    await store.playQueue([track('1'), track('2')], startIndex: 0);
+    expect(engine.presets, [EqualizerPreset.normal]);
+    await store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+    await store.next();
+    expect(engine.presets.last, EqualizerPreset.bassBoost);
+    await store.selectEqualizerPreset(EqualizerPreset.trebleBoost);
+    await store.selectEqualizerPreset(EqualizerPreset.normal);
+    expect(store.equalizerPreset, EqualizerPreset.normal);
+    expect(store.isPlaying, isTrue);
+  });
+
+  test('unsupported effects leave playback available', () async {
+    engine.equalizerSupported = false;
+    await store.playQueue([track('1')], startIndex: 0);
+    await store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+    expect(store.equalizerSupported, isFalse);
+    expect(engine.presets, [EqualizerPreset.normal]);
+    expect(store.hasError, isFalse);
+    expect(store.isPlaying, isTrue);
+  });
+
+  test(
+    'failed effect application resets controls without failing playback',
+    () async {
+      await store.playQueue([track('1')], startIndex: 0);
+      engine.equalizerSupported = false;
+      await store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+      expect(store.equalizerPreset, EqualizerPreset.normal);
+      expect(store.equalizerSupported, isFalse);
+      expect(store.isPlaying, isTrue);
+      expect(store.hasError, isFalse);
+    },
+  );
+
+  test('session clear discards a pending preset result', () async {
+    await store.playQueue([track('1')], startIndex: 0);
+    final pending = Completer<bool>();
+    engine.pendingPreset = pending;
+    final selection = store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+    await store.selectEqualizerPreset(EqualizerPreset.trebleBoost);
+    store.clear();
+    pending.complete(true);
+    await selection;
+    expect(store.equalizerPreset, EqualizerPreset.normal);
+    expect(store.equalizerSupported, isFalse);
+    expect(store.isApplyingEqualizer, isFalse);
+  });
 
   test(
     'snapshots loaded rows in displayed order and starts selected row',
@@ -319,6 +370,16 @@ class FakePlaybackEngine implements PlaybackEngine {
     this.requestId = requestId;
     if (loadFailure case final failure?) throw failure;
     await pendingLoad?.future;
+  }
+
+  final presets = <EqualizerPreset>[];
+  bool equalizerSupported = true;
+  Completer<bool>? pendingPreset;
+
+  @override
+  Future<bool> setEqualizerPreset(EqualizerPreset preset) async {
+    presets.add(preset);
+    return await pendingPreset?.future ?? equalizerSupported;
   }
 
   @override

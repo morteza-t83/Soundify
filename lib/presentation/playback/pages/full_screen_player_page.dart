@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../application/playback/stores/playback_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/track_cover.dart';
+import '../widgets/equalizer_preset_selector.dart';
 
 class FullScreenPlayerPage extends StatelessWidget {
   const FullScreenPlayerPage({super.key});
@@ -110,6 +111,8 @@ class FullScreenPlayerPage extends StatelessWidget {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 24),
+                      const EqualizerPresetSelector(),
                       if (store.hasError) ...[
                         const SizedBox(height: 16),
                         Text(

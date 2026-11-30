@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:just_audio/just_audio.dart' hide PlaybackEvent;
 import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../../core/models/track.dart';
+import '../../../core/models/equalizer_preset.dart';
 import 'playback_engine.dart';
 
 class JustAudioPlaybackEngine implements PlaybackEngine {
@@ -92,6 +95,23 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
     _emit(requestId);
   }
 
+  static const _equalizerChannel = MethodChannel('soundify/equalizer');
+
+  @override
+  Future<bool> setEqualizerPreset(EqualizerPreset preset) async {
+    final sessionId = _player.androidAudioSessionId;
+    if (_disposed || sessionId == null || sessionId == 0) return false;
+    try {
+      return await _equalizerChannel.invokeMethod<bool>('apply', {
+            'sessionId': sessionId,
+            'preset': preset.name,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   Future<void> play() async {
     final requestId = _requestId;
@@ -125,6 +145,9 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
+    try {
+      await _equalizerChannel.invokeMethod<void>('release');
+    } catch (_) {}
     await _player.dispose();
     await _events.close();
   }
