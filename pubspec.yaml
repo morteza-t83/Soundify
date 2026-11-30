@@ -15,7 +15,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   intl: any
   just_audio: ^0.10.6
-  just_audio_background: ^0.0.1-beta.17
+  just_audio_background:
+    path: packages/just_audio_background
   local_auth: ^3.0.2
   provider: ^6.1.5+1
   shared_preferences: ^2.5.3
