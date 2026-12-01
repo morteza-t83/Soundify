@@ -137,5 +137,14 @@
   "pause": "مکث",
   "previousTrack": "آهنگ قبلی",
   "nextTrack": "آهنگ بعدی",
-  "playbackError": "پخش این آهنگ ممکن نشد. دوباره تلاش کنید."
+  "playbackError": "پخش این آهنگ ممکن نشد. دوباره تلاش کنید.",
+  "equalizer": "اکولایزر",
+  "equalizerNormal": "عادی",
+  "equalizerUnavailable": "اکولایزر صوتی در این دستگاه در دسترس نیست. پخش موسیقی همچنان امکان‌پذیر است.",
+  "equalizerPop": "پاپ",
+  "equalizerRock": "راک",
+  "equalizerClassical": "کلاسیک",
+  "equalizerJazz": "جاز",
+  "equalizerDance": "رقص",
+  "equalizerReadOnly": "باندهای فرکانسی قابل تنظیم دستی نیستند. برای تغییر تنظیمات صدا، یکی از حالت‌های از پیش تعیین‌شده را انتخاب کنید."
 }

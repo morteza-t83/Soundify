@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../application/playback/stores/playback_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/track_cover.dart';
+import '../widgets/equalizer_preset_selector.dart';
 
 class FullScreenPlayerPage extends StatelessWidget {
   const FullScreenPlayerPage({super.key});
@@ -109,6 +110,37 @@ class FullScreenPlayerPage extends StatelessWidget {
                             icon: const Icon(Icons.skip_next),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 24),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.equalizer),
+                        label: Text(strings.equalizer),
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          showDragHandle: true,
+                          builder: (context) => ChangeNotifierProvider.value(
+                            value: store,
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const EqualizerPresetSelector(),
+                                  const SizedBox(height: 16),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context),
+                                    child: Text(
+                                      MaterialLocalizations.of(context)
+                                          .closeButtonLabel,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                       if (store.hasError) ...[
                         const SizedBox(height: 16),

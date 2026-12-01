@@ -1,3 +1,4 @@
+import '../../../core/models/equalizer_preset.dart';
 import '../../../core/models/track.dart';
 
 enum PlaybackPhase { loading, ready, completed, failed }
@@ -28,6 +29,7 @@ abstract interface class PlaybackEngine {
     List<Track>? queue,
     int? startIndex,
   });
+  Future<bool> setEqualizerPreset(EqualizerPreset preset);
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);

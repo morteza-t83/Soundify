@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/models/track.dart';
+import '../../../core/models/equalizer_preset.dart';
 import '../../../data/playback/adapters/playback_engine.dart';
 
 class PlaybackStore extends ChangeNotifier {
@@ -12,6 +13,33 @@ class PlaybackStore extends ChangeNotifier {
 
   final PlaybackEngine _engine;
   late final StreamSubscription<PlaybackEvent> _subscription;
+  EqualizerPreset _equalizerPreset = EqualizerPreset.normal;
+  bool _equalizerSupported = false;
+  bool _isApplyingEqualizer = false;
+  int _equalizerGeneration = 0;
+
+  EqualizerPreset get equalizerPreset => _equalizerPreset;
+  bool get equalizerSupported => _equalizerSupported;
+  bool get isApplyingEqualizer => _isApplyingEqualizer;
+
+  Future<void> selectEqualizerPreset(EqualizerPreset preset) async {
+    if (_disposed ||
+        !_equalizerSupported ||
+        _isApplyingEqualizer ||
+        _isLoading) {
+      return;
+    }
+    final generation = ++_equalizerGeneration;
+    _isApplyingEqualizer = true;
+    notifyListeners();
+    final supported = await _engine.setEqualizerPreset(preset);
+    if (_disposed || generation != _equalizerGeneration) return;
+    _equalizerSupported = supported;
+    _equalizerPreset = supported ? preset : EqualizerPreset.normal;
+    _isApplyingEqualizer = false;
+    notifyListeners();
+  }
+
   List<Track> _queue = const [];
   int? _currentIndex;
   int _requestId = 0;
@@ -65,6 +93,10 @@ class PlaybackStore extends ChangeNotifier {
         startIndex: index,
       );
       if (!_isCurrent(requestId) || _hasError) return;
+      final supported = await _engine.setEqualizerPreset(_equalizerPreset);
+      if (!_isCurrent(requestId)) return;
+      _equalizerSupported = supported;
+      if (!supported) _equalizerPreset = EqualizerPreset.normal;
       _isLoading = false;
       _isLoadingSource = false;
       if (_wantsToPlay) {
@@ -173,6 +205,10 @@ class PlaybackStore extends ChangeNotifier {
   void clear() {
     if (_disposed) return;
     ++_requestId;
+    ++_equalizerGeneration;
+    _equalizerPreset = EqualizerPreset.normal;
+    _equalizerSupported = false;
+    _isApplyingEqualizer = false;
     _queue = const [];
     _currentIndex = null;
     _isPlaying = _isLoading = _hasError = _wantsToPlay = _completed = false;
