@@ -11,6 +11,7 @@ class PlaybackEvent {
     this.position = Duration.zero,
     this.duration,
     this.queueIndex,
+    this.audioSessionChanged = false,
   });
 
   final int requestId;
@@ -19,6 +20,7 @@ class PlaybackEvent {
   final Duration position;
   final Duration? duration;
   final int? queueIndex;
+  final bool audioSessionChanged;
 }
 
 abstract interface class PlaybackEngine {

@@ -16,7 +16,6 @@ class FavoritesStore extends ChangeNotifier {
   int _session = 0;
   bool _disposed = false;
   int? _nextPage = 1;
-  bool _reloadPages = false;
   bool get hasMore => hasLoaded && _nextPage != null;
   bool isLoading = false;
   bool hasError = false;
@@ -70,7 +69,7 @@ class FavoritesStore extends ChangeNotifier {
       confirmed = true;
     } finally {
       if (!_disposed && session == _session) {
-        if (confirmed && hasMore) _reloadPages = true;
+        if (confirmed && hasMore) _nextPage = 1;
         _changedAt[id] = ++_revision;
         _pending.remove(id);
         notifyListeners();
@@ -86,24 +85,17 @@ class FavoritesStore extends ChangeNotifier {
     hasError = false;
     notifyListeners();
     try {
-      final targetPage = _nextPage!;
-      var pageNumber = _reloadPages ? 1 : targetPage;
-      final tracks = <Track>[];
-      while (true) {
-        final page = await _repository.listFavorites(page: pageNumber);
-        if (_disposed || session != _session) return;
-        tracks.addAll(page.items);
-        if (page.nextPage == null || page.nextPage! > targetPage) {
-          seed(tracks, requestRevision: requestRevision);
-          for (final track in tracks) {
-            if (!_ids.contains(track.id)) _ids.add(track.id);
-          }
-          _nextPage = page.nextPage;
-          _reloadPages = revision != requestRevision;
-          break;
-        }
-        pageNumber = page.nextPage!;
+      final page = await _repository.listFavorites(page: _nextPage!);
+      if (_disposed || session != _session) return;
+      if (revision != requestRevision) {
+        _nextPage = 1;
+        return;
       }
+      seed(page.items, requestRevision: requestRevision);
+      for (final track in page.items) {
+        if (!_ids.contains(track.id)) _ids.add(track.id);
+      }
+      _nextPage = page.nextPage;
       hasLoaded = true;
     } catch (_) {
       if (!_disposed && session == _session) {
@@ -126,7 +118,6 @@ class FavoritesStore extends ChangeNotifier {
     _pending.clear();
     _ids.clear();
     _nextPage = 1;
-    _reloadPages = false;
     hasLoaded = false;
     isLoading = false;
     hasError = false;

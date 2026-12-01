@@ -10,6 +10,29 @@ import 'package:soundify/presentation/library/view_models/playlist_detail_view_m
 
 const playlist = Playlist(id: 1, name: 'Study', description: '', trackCount: 0);
 void main() {
+  test(
+    'deletion invalidates a pending page and reloads the boundary',
+    () async {
+      final repository = FakeRepository();
+      final model = PlaylistsViewModel(PlaylistService(repository));
+      addTearDown(model.dispose);
+      await model.loadMore();
+      repository.pending = Completer<PageResult<Playlist>>();
+      final pending = model.loadMore();
+      model.remove(playlist.id);
+      repository.pending!.complete(
+        PageResult(items: [playlist], nextPage: null),
+      );
+      await pending;
+      expect(model.playlists, isEmpty);
+      expect(model.hasMore, isTrue);
+      repository.pending = null;
+      await model.loadMore();
+      expect(repository.pages, [1, 2, 1]);
+      expect(model.playlists, [playlist]);
+    },
+  );
+
   test('later page failure retains rows and retries the same page', () async {
     final repository = FakeRepository();
     final model = PlaylistsViewModel(PlaylistService(repository));

@@ -413,6 +413,14 @@ class _ControlledAdapter implements HttpClientAdapter {
 }
 
 class _TokenStorage implements SecureTokenStorage {
+  bool restorationBlocked = false;
+  @override
+  Future<bool> isRestorationBlocked() async => restorationBlocked;
+  @override
+  Future<void> blockRestoration(bool blocked) async {
+    restorationBlocked = blocked;
+  }
+
   @override
   Future<TokenPair?> read() async => null;
 

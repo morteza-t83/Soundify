@@ -293,7 +293,7 @@ void main() {
     },
   );
 
-  test('unliking with more pages reloads the prefix on demand without skipping tracks', () async {
+  test('unliking reconciles the boundary one page per action without skipping tracks', () async {
     final repository = FakeFavoritesRepository();
     final store = FavoritesStore(repository);
     addTearDown(store.dispose);
@@ -312,11 +312,15 @@ void main() {
       PageResult(items: [favorite('2'), favorite('3')], nextPage: 2),
     );
     await Future<void>.value();
+    await more;
+    expect(repository.pages, [1, 1]);
+    expect(store.tracks.map((track) => track.id), ['2', '3']);
+    final next = store.loadMore();
     expect(repository.pages, [1, 1, 2]);
     repository.responses[2].complete(
       PageResult(items: [favorite('4')], nextPage: null),
     );
-    await more;
+    await next;
     expect(store.tracks.map((track) => track.id), ['2', '3', '4']);
     expect(store.hasMore, isFalse);
   });

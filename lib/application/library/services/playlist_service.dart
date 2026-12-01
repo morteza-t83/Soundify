@@ -8,7 +8,6 @@ enum PlaylistTrackAddition { added, alreadyInPlaylist }
 class PlaylistService {
   PlaylistService(this._repository);
   final PlaylistRepository _repository;
-  Future<dynamic> unused() async {}
   Future<PageResult<Playlist>> listPlaylists({int page = 1}) =>
       _repository.listPlaylists(page: page);
   Future<PlaylistDetail> getPlaylist(int id) => _repository.getPlaylist(id);

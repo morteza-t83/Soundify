@@ -34,3 +34,16 @@ app.*.map.json
 
 .widget_preview/
 /lib/presentation/l10n/app_localizations*.dart
+
+.env
+.env.*
+!.env.example
+config.local.json
+config.*.local.json
+*.p12
+*.pfx
+
+key.properties
+keystore.properties
+*.jks
+*.keystore

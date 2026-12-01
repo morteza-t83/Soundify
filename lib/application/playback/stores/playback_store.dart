@@ -29,11 +29,18 @@ class PlaybackStore extends ChangeNotifier {
         _isLoading) {
       return;
     }
+    _equalizerPreset = preset;
+    await _applyEqualizer();
+  }
+
+  Future<void> _applyEqualizer() async {
     final generation = ++_equalizerGeneration;
+    final requestId = _requestId;
+    final preset = _equalizerPreset;
     _isApplyingEqualizer = true;
     notifyListeners();
     final supported = await _engine.setEqualizerPreset(preset);
-    if (_disposed || generation != _equalizerGeneration) return;
+    if (!_isCurrent(requestId) || generation != _equalizerGeneration) return;
     _equalizerSupported = supported;
     _equalizerPreset = supported ? preset : EqualizerPreset.normal;
     _isApplyingEqualizer = false;
@@ -75,6 +82,8 @@ class PlaybackStore extends ChangeNotifier {
 
   Future<void> _start(int index) async {
     final requestId = ++_requestId;
+    ++_equalizerGeneration;
+    _isApplyingEqualizer = false;
     _currentIndex = index;
     _hasError = false;
     _completed = false;
@@ -93,10 +102,8 @@ class PlaybackStore extends ChangeNotifier {
         startIndex: index,
       );
       if (!_isCurrent(requestId) || _hasError) return;
-      final supported = await _engine.setEqualizerPreset(_equalizerPreset);
+      await _applyEqualizer();
       if (!_isCurrent(requestId)) return;
-      _equalizerSupported = supported;
-      if (!supported) _equalizerPreset = EqualizerPreset.normal;
       _isLoading = false;
       _isLoadingSource = false;
       if (_wantsToPlay) {
@@ -119,6 +126,9 @@ class PlaybackStore extends ChangeNotifier {
         _completed) {
       return;
     }
+    if (event.audioSessionChanged && !_isLoadingSource) {
+      unawaited(_applyEqualizer());
+    }
     final queueIndex = event.queueIndex;
     if (queueIndex != null && queueIndex >= 0 && queueIndex < _queue.length) {
       if (_currentIndex != queueIndex) _duration = null;
@@ -130,7 +140,7 @@ class PlaybackStore extends ChangeNotifier {
     }
     _position = event.position;
     _duration = event.duration ?? _duration;
-    _isLoading = event.phase == PlaybackPhase.loading;
+    _isLoading = _isLoadingSource || event.phase == PlaybackPhase.loading;
     _isPlaying = event.playing;
     if (event.phase == PlaybackPhase.completed) {
       if (_completed) return;

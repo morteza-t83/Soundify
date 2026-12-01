@@ -292,6 +292,27 @@ void main() {
     });
   }
 
+  test('failed sign-out deletion blocks restoration after restart', () async {
+    await store.signIn(
+      email: 'a@b.com',
+      password: 'password',
+      isAttemptActive: () => true,
+      confirmDeviceWarning: (_) async => true,
+    );
+    storage.clearFailure = Exception('storage unavailable');
+    await expectLater(store.signOut(), throwsException);
+    expect(storage.saved, isNotNull);
+    final restarted = SessionStore(
+      repository,
+      storage,
+      DeviceSecurityService(deviceSecurity),
+      biometrics: BiometricSignInService(_Biometrics(), _Preferences()),
+    );
+    await restarted.loadSavedSession();
+    expect(restarted.canRetryBiometrics, isFalse);
+    restarted.dispose();
+  });
+
   test(
     'refresh callers share work and wait for rotated tokens to be saved',
     () async {
@@ -617,7 +638,9 @@ class _AuthRepository implements AuthRepository {
   Future<UserProfile>? pendingProfile;
 
   @override
-  Future<void> signOut(TokenPair tokens) async {}
+  Future<void> signOut(TokenPair tokens) async {
+    throw Exception('offline');
+  }
 
   @override
   Future<Duration?> requestPasswordReset(String email) =>
@@ -669,6 +692,14 @@ class _AuthRepository implements AuthRepository {
 }
 
 class _TokenStorage implements SecureTokenStorage {
+  bool restorationBlocked = false;
+  @override
+  Future<bool> isRestorationBlocked() async => restorationBlocked;
+  @override
+  Future<void> blockRestoration(bool blocked) async {
+    restorationBlocked = blocked;
+  }
+
   @override
   Future<TokenPair?> read() async => saved;
 

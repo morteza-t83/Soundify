@@ -1,3 +1,8 @@
+import 'package:soundify/application/library/stores/favorites_store.dart';
+
+import '../../../application/library/stores/favorites_store_test.dart'
+    show FakeFavoritesRepository;
+
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
@@ -20,6 +25,41 @@ const track = Track(
 );
 
 void main() {
+  test('obsolete query cannot seed shared favorite state', () {
+    fakeAsync((clock) {
+      final repository = _CatalogRepository();
+      final favorites = FavoritesStore(FakeFavoritesRepository());
+      final model = TrackSearchViewModel(
+        CatalogService(repository, favorites: favorites),
+      );
+      favorites.seed([track], requestRevision: favorites.revision);
+      model.updateQuery('old');
+      clock.elapse(const Duration(milliseconds: 300));
+      model.updateQuery('new');
+      repository.requests.single.response.complete(
+        PageResult(
+          items: [
+            Track(
+              id: '1',
+              title: 'Old',
+              artist: '',
+              album: '',
+              coverUrl: '',
+              duration: Duration.zero,
+              streamUrl: '',
+              isFavorite: true,
+            ),
+          ],
+          nextPage: null,
+        ),
+      );
+      clock.flushMicrotasks();
+      expect(favorites.isLiked('1'), isFalse);
+      model.dispose();
+      favorites.dispose();
+    });
+  });
+
   test(
     'picker and Search instances keep independent queries and pagination',
     () {

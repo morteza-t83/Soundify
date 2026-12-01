@@ -40,6 +40,23 @@ void main() {
   });
 
   test(
+    'track changes discard pending preset results and apply the chosen preset',
+    () async {
+      await store.playQueue([track('1'), track('2')], startIndex: 0);
+      final pending = Completer<bool>();
+      engine.pendingPreset = pending;
+      final selection = store.selectEqualizerPreset(EqualizerPreset.rock);
+      engine.pendingPreset = null;
+      await store.next();
+      pending.complete(false);
+      await selection;
+      expect(store.equalizerPreset, EqualizerPreset.rock);
+      expect(store.equalizerSupported, isTrue);
+      expect(engine.presets.last, EqualizerPreset.rock);
+    },
+  );
+
+  test(
     'all six predefined presets apply without restarting playback',
     () async {
       await store.playQueue([track('1')], startIndex: 0);
@@ -52,6 +69,19 @@ void main() {
       expect(engine.plays, 1);
     },
   );
+
+  test('native audio session changes reapply the selected preset', () async {
+    await store.playQueue([track('1')], startIndex: 0);
+    await store.selectEqualizerPreset(EqualizerPreset.jazz);
+    engine.emit(audioSessionChanged: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.presets, [
+      EqualizerPreset.normal,
+      EqualizerPreset.jazz,
+      EqualizerPreset.jazz,
+    ]);
+    expect(store.equalizerPreset, EqualizerPreset.jazz);
+  });
 
   test('unsupported effects leave playback available', () async {
     engine.equalizerSupported = false;
@@ -352,6 +382,7 @@ class FakePlaybackEngine implements PlaybackEngine {
   void emit({
     int? requestId,
     int? queueIndex,
+    bool audioSessionChanged = false,
     PlaybackPhase phase = PlaybackPhase.ready,
     bool playing = true,
     Duration position = Duration.zero,
@@ -361,6 +392,7 @@ class FakePlaybackEngine implements PlaybackEngine {
       PlaybackEvent(
         requestId: requestId ?? this.requestId,
         queueIndex: queueIndex,
+        audioSessionChanged: audioSessionChanged,
         phase: phase,
         playing: playing,
         position: position,
