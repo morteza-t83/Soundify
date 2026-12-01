@@ -30,19 +30,33 @@ void main() {
     expect(store.equalizerPreset, EqualizerPreset.normal);
     await store.playQueue([track('1'), track('2')], startIndex: 0);
     expect(engine.presets, [EqualizerPreset.normal]);
-    await store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+    await store.selectEqualizerPreset(EqualizerPreset.rock);
     await store.next();
-    expect(engine.presets.last, EqualizerPreset.bassBoost);
-    await store.selectEqualizerPreset(EqualizerPreset.trebleBoost);
+    expect(engine.presets.last, EqualizerPreset.rock);
+    await store.selectEqualizerPreset(EqualizerPreset.pop);
     await store.selectEqualizerPreset(EqualizerPreset.normal);
     expect(store.equalizerPreset, EqualizerPreset.normal);
     expect(store.isPlaying, isTrue);
   });
 
+  test(
+    'all six predefined presets apply without restarting playback',
+    () async {
+      await store.playQueue([track('1')], startIndex: 0);
+      for (final preset in EqualizerPreset.values) {
+        await store.selectEqualizerPreset(preset);
+        expect(store.equalizerPreset, preset);
+        expect(engine.presets.last, preset);
+      }
+      expect(engine.loads, hasLength(1));
+      expect(engine.plays, 1);
+    },
+  );
+
   test('unsupported effects leave playback available', () async {
     engine.equalizerSupported = false;
     await store.playQueue([track('1')], startIndex: 0);
-    await store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+    await store.selectEqualizerPreset(EqualizerPreset.rock);
     expect(store.equalizerSupported, isFalse);
     expect(engine.presets, [EqualizerPreset.normal]);
     expect(store.hasError, isFalse);
@@ -54,7 +68,7 @@ void main() {
     () async {
       await store.playQueue([track('1')], startIndex: 0);
       engine.equalizerSupported = false;
-      await store.selectEqualizerPreset(EqualizerPreset.bassBoost);
+      await store.selectEqualizerPreset(EqualizerPreset.rock);
       expect(store.equalizerPreset, EqualizerPreset.normal);
       expect(store.equalizerSupported, isFalse);
       expect(store.isPlaying, isTrue);
@@ -66,8 +80,8 @@ void main() {
     await store.playQueue([track('1')], startIndex: 0);
     final pending = Completer<bool>();
     engine.pendingPreset = pending;
-    final selection = store.selectEqualizerPreset(EqualizerPreset.bassBoost);
-    await store.selectEqualizerPreset(EqualizerPreset.trebleBoost);
+    final selection = store.selectEqualizerPreset(EqualizerPreset.rock);
+    await store.selectEqualizerPreset(EqualizerPreset.pop);
     store.clear();
     pending.complete(true);
     await selection;

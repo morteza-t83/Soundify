@@ -105,6 +105,8 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
       return await _equalizerChannel.invokeMethod<bool>('apply', {
             'sessionId': sessionId,
             'preset': preset.name,
+            'frequencies': EqualizerPreset.frequencies,
+            'gains': preset.gains,
           }) ??
           false;
     } catch (_) {

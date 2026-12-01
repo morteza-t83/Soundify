@@ -140,7 +140,11 @@
   "playbackError": "Could not play this track. Try again.",
   "equalizer": "Equalizer",
   "equalizerNormal": "Normal",
-  "equalizerBassBoost": "Bass Boost",
-  "equalizerTrebleBoost": "Treble Boost",
-  "equalizerUnavailable": "Equalizer presets are unavailable on this device. Normal playback is still available."
+  "equalizerUnavailable": "Equalizer presets are unavailable on this device. Normal playback is still available.",
+  "equalizerPop": "Pop",
+  "equalizerRock": "Rock",
+  "equalizerClassical": "Classical",
+  "equalizerJazz": "Jazz",
+  "equalizerDance": "Dance",
+  "equalizerReadOnly": "Preset curve (read-only). Your device adapts these levels to its available frequency bands and gain limits."
 }

@@ -19,6 +19,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "apply" -> result.success(equalizer.apply(
                         call.argument<Int>("sessionId") ?: 0,
                         call.argument<String>("preset") ?: "normal",
+                        call.argument<List<Number>>("frequencies") ?: emptyList(),
+                        call.argument<List<Number>>("gains") ?: emptyList(),
                     ))
                     "release" -> {
                         equalizer.release()

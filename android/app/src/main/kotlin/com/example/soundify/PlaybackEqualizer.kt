@@ -6,7 +6,7 @@ internal class PlaybackEqualizer {
     private var effect: Equalizer? = null
     private var sessionId = 0
 
-    fun apply(id: Int, preset: String): Boolean {
+    fun apply(id: Int, preset: String, frequencies: List<Number>, gains: List<Number>): Boolean {
         if (id == 0) return false
         return try {
             if (sessionId != id || effect == null) {
@@ -18,18 +18,12 @@ internal class PlaybackEqualizer {
             check(equalizer.hasControl())
             val bands = equalizer.numberOfBands.toInt()
             val range = equalizer.bandLevelRange
-            check(bands >= 2 && range[1] > 0)
-            check((0 until bands).any { equalizer.getCenterFreq(it.toShort()) < 1000000 })
-            check((0 until bands).any { equalizer.getCenterFreq(it.toShort()) >= 1000000 })
+            check(bands > 0 && range[0] < 0 && range[1] > 0)
             for (index in 0 until bands) {
                 val band = index.toShort()
-                val frequency = equalizer.getCenterFreq(band)
-                val boosted = when (preset) {
-                    "bassBoost" -> frequency < 1000000
-                    "trebleBoost" -> frequency >= 1000000
-                    else -> false
-                }
-                val gain = (if (boosted) 600 else 0).coerceIn(range[0].toInt(), range[1].toInt())
+                val frequency = equalizer.getCenterFreq(band) / 1000.0
+                val gain = EqualizerCurve.gainAt(frequency, frequencies, gains)
+                    .times(100).toInt().coerceIn(range[0].toInt(), range[1].toInt())
                 equalizer.setBandLevel(band, gain.toShort())
             }
             check(equalizer.setEnabled(preset != "normal") == 0)
