@@ -21,11 +21,16 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
   @override
   Stream<PlaybackEvent> get events => _events.stream;
 
-  void _emit(int requestId, {bool failed = false}) {
+  void _emit(
+    int requestId, {
+    bool failed = false,
+    bool audioSessionChanged = false,
+  }) {
     if (_disposed || _loading || requestId != _requestId) return;
     _events.add(
       PlaybackEvent(
         requestId: requestId,
+        audioSessionChanged: audioSessionChanged,
         phase: failed
             ? PlaybackPhase.failed
             : switch (_player.processingState) {
@@ -63,6 +68,9 @@ class JustAudioPlaybackEngine implements PlaybackEngine {
     if (_disposed || generation != _generation) return;
     _requestId = requestId;
     _subscriptions.addAll([
+      _player.androidAudioSessionIdStream.listen((id) {
+        if (id != null && id != 0) _emit(requestId, audioSessionChanged: true);
+      }),
       _player.currentIndexStream.listen((_) => _emit(requestId)),
       _player.playerStateStream.listen((_) => _emit(requestId)),
       _player.positionStream.listen((_) => _emit(requestId)),

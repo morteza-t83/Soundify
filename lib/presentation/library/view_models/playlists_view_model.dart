@@ -12,14 +12,16 @@ class PlaylistsViewModel extends ChangeNotifier {
   bool isLoading = false;
   bool hasError = false;
   bool _disposed = false;
+  int _revision = 0;
   Future<void> loadMore() async {
     if (_disposed || isLoading || !hasMore) return;
+    final revision = _revision;
     isLoading = true;
     hasError = false;
     notifyListeners();
     try {
       final result = await service.listPlaylists(page: _nextPage!);
-      if (_disposed) return;
+      if (_disposed || revision != _revision) return;
       playlists = List.unmodifiable(
         {
           for (final item in [...playlists, ...result.items]) item.id: item,
@@ -27,7 +29,7 @@ class PlaylistsViewModel extends ChangeNotifier {
       );
       _nextPage = result.nextPage;
     } catch (_) {
-      if (!_disposed) hasError = true;
+      if (!_disposed && revision == _revision) hasError = true;
     } finally {
       if (!_disposed) {
         isLoading = false;
@@ -38,6 +40,8 @@ class PlaylistsViewModel extends ChangeNotifier {
 
   void applySaved(Playlist playlist) {
     if (_disposed) return;
+    _revision++;
+    _nextPage = 1;
     final exists = playlists.any((item) => item.id == playlist.id);
     playlists = List.unmodifiable(
       exists
@@ -49,6 +53,8 @@ class PlaylistsViewModel extends ChangeNotifier {
 
   void remove(int id) {
     if (_disposed) return;
+    _revision++;
+    _nextPage = 1;
     playlists = List.unmodifiable(playlists.where((item) => item.id != id));
     notifyListeners();
   }

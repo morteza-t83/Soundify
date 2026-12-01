@@ -38,7 +38,8 @@ class SessionStore extends ChangeNotifier {
 
   Future<void> loadSavedSession() async {
     try {
-      if (await _biometrics?.isEnabled() != true ||
+      if (await _tokenStorage.isRestorationBlocked() ||
+          await _biometrics?.isEnabled() != true ||
           await _biometrics?.isAvailable() != true) {
         return;
       }
@@ -101,7 +102,7 @@ class SessionStore extends ChangeNotifier {
         _tokens = null;
         _unlocked = false;
         _sessionVersion++;
-        await _writeStorage(_tokenStorage.clear);
+        await _writeStorage(_clearSavedSession);
       }
       return PasswordSignInResult.connectionFailed;
     } on Exception {
@@ -160,10 +161,12 @@ class SessionStore extends ChangeNotifier {
         await _writeStorage(() => _tokenStorage.save(tokens));
       } finally {
         if (!_disposed && !isAttemptActive()) {
-          await _writeStorage(_tokenStorage.clear);
+          await _writeStorage(_clearSavedSession);
         }
       }
       if (_disposed) return PasswordSignInResult.failed;
+      if (!attemptIsActive()) return PasswordSignInResult.cancelled;
+      await _writeStorage(() => _tokenStorage.blockRestoration(false));
       if (!attemptIsActive()) return PasswordSignInResult.cancelled;
       _tokens = tokens;
       _savedTokens = null;
@@ -230,7 +233,7 @@ class SessionStore extends ChangeNotifier {
         _refreshInFlight = null;
         notifyListeners();
         try {
-          await _writeStorage(_tokenStorage.clear);
+          await _writeStorage(_clearSavedSession);
         } catch (_) {
           Error.throwWithStackTrace(failure, stackTrace);
         } finally {
@@ -261,9 +264,17 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
     unawaited(_sendLogout(tokens));
     try {
-      await _writeStorage(_tokenStorage.clear);
+      await _writeStorage(_clearSavedSession);
     } finally {
       _invalidating = false;
+    }
+  }
+
+  Future<void> _clearSavedSession() async {
+    try {
+      await _tokenStorage.blockRestoration(true);
+    } finally {
+      await _tokenStorage.clear();
     }
   }
 

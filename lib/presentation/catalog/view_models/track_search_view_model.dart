@@ -13,6 +13,7 @@ class TrackSearchViewModel extends ChangeNotifier {
   Timer? _debounce;
   CatalogSectionState? _results;
   bool _disposed = false;
+  int _queryVersion = 0;
 
   List<Track> get tracks => _results?.tracks ?? const [];
   bool get canSearch => _results != null;
@@ -23,6 +24,7 @@ class TrackSearchViewModel extends ChangeNotifier {
 
   void updateQuery(String query) {
     if (_disposed) return;
+    final version = ++_queryVersion;
     _debounce?.cancel();
     _results?.removeListener(notifyListeners);
     _results?.dispose();
@@ -30,7 +32,11 @@ class TrackSearchViewModel extends ChangeNotifier {
     final trimmedQuery = query.trim();
     if (trimmedQuery.isNotEmpty) {
       final results = CatalogSectionState(
-        (page) => _service.listTracks(page: page, query: trimmedQuery),
+        (page) => _service.listTracks(
+          page: page,
+          query: trimmedQuery,
+          isCurrent: () => !_disposed && version == _queryVersion,
+        ),
       );
       _results = results;
       results.addListener(notifyListeners);

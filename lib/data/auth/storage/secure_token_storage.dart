@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/models/token_pair.dart';
@@ -10,6 +12,19 @@ class SecureTokenStorage {
   static const _tokenPairKey = 'auth.token_pair';
 
   final FlutterSecureStorage _storage;
+
+  Future<bool> isRestorationBlocked() async =>
+      (await SharedPreferences.getInstance()).getBool('auth.signed_out') ??
+      false;
+
+  Future<void> blockRestoration(bool blocked) async {
+    if (!await (await SharedPreferences.getInstance()).setBool(
+      'auth.signed_out',
+      blocked,
+    )) {
+      throw Exception('Could not save session restoration preference');
+    }
+  }
 
   Future<TokenPair?> read() async {
     final value = await _storage.read(key: _tokenPairKey);

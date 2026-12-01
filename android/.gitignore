@@ -10,3 +10,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+/.kotlin/
+/build/
+/app/build/
+keystore.properties

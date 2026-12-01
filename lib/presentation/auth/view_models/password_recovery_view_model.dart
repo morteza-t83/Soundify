@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 import '../../../application/auth/services/account_service.dart';
 import '../../../core/errors/request_failure.dart';
+import 'resend_countdown.dart';
 
 class PasswordRecoveryViewModel extends ChangeNotifier {
   PasswordRecoveryViewModel(this._accountService, {DateTime Function()? now})
@@ -22,9 +21,7 @@ class PasswordRecoveryViewModel extends ChangeNotifier {
   }
 
   final DateTime Function() _now;
-  Timer? _timer;
-  DateTime? _resendAt;
-  int _resendSeconds = 0;
+  late final _countdown = ResendCountdown(_now, notifyListeners);
   bool _disposed = false;
   bool _isSubmitting = false;
   bool _isVerified = false;
@@ -35,13 +32,13 @@ class PasswordRecoveryViewModel extends ChangeNotifier {
   String? _failureCode;
   String? get failureCode => _failureCode;
 
-  int get resendSeconds => _resendSeconds;
+  int get resendSeconds => _countdown.seconds;
   bool get isSubmitting => _isSubmitting;
   bool get isVerified => _isVerified;
   bool get needsFreshCode => _needsFreshCode;
   VerificationFailure? get failure => _failure;
   bool get canResend =>
-      !_disposed && !_isSubmitting && !_isVerified && _resendSeconds == 0;
+      !_disposed && !_isSubmitting && !_isVerified && _countdown.seconds == 0;
 
   Future<bool> reset(String code, String newPassword) async {
     if (_disposed ||
@@ -63,7 +60,7 @@ class PasswordRecoveryViewModel extends ChangeNotifier {
       );
       if (_disposed) return false;
       _isVerified = true;
-      _timer?.cancel();
+      _countdown.cancel();
       return true;
     } on RequestFailure catch (failure) {
       if (!_disposed) _recordFailure(failure);
@@ -117,29 +114,13 @@ class PasswordRecoveryViewModel extends ChangeNotifier {
   }
 
   void _startCountdown(Duration delay) {
-    _timer?.cancel();
-    _resendAt = _now().add(delay);
-
-    _updateCountdown();
-    if (_resendSeconds > 0) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (_disposed) return;
-        _updateCountdown();
-        notifyListeners();
-      });
-    }
-  }
-
-  void _updateCountdown() {
-    final milliseconds = _resendAt!.difference(_now()).inMilliseconds;
-    _resendSeconds = milliseconds <= 0 ? 0 : (milliseconds / 1000).ceil();
-    if (_resendSeconds == 0) _timer?.cancel();
+    _countdown.start(delay);
   }
 
   @override
   void dispose() {
     _disposed = true;
-    _timer?.cancel();
+    _countdown.cancel();
     super.dispose();
   }
 }
