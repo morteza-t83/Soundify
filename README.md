@@ -73,7 +73,3 @@ From `android/`, run `./gradlew :app:testDebugUnitTest` (Windows uses `gradlew.b
 - `just_audio_background` provides Android media service and notification controls. The local package is based on 0.0.1-beta.17 with the notification Stop control removed. Its README and MIT license are in `packages/just_audio_background/`.
 - Flutter Material, `flutter_localizations`, and `intl` provide UI and English/Persian localization.
 - Development uses `flutter_test`, `fake_async`, `flutter_lints`, `shared_preferences_platform_interface`, and native JUnit 4.
-
-## Physical Android verification
-
-Use a physical ARM64 phone to verify password and biometric sign-in, registration and recovery codes, sign-out cleanup, catalog/search and playlist/Favorites pagination, network failures and retries, seeking, queue advance, background and locked playback, notification controls, audible EQ changes, and persisted RTL/themes. Submission requires the verified APK, source, a 2?3 minute phone recording, and a plain-text file containing the deliverable links.
