@@ -15,9 +15,10 @@ flutter run --dart-define-from-file=config.json
 
 Set `SOUNDIFY_API_BASE_URL` in [`config.json`](config.json) to a versioned HTTPS API URL, including `/api/v1` where applicable. Without the flag, `flutter run` uses `https://soundify.easyfound.ir/api/v1`. The setting is compiled into the app, so stop and rerun after changing it.
 
-The same flag works for an Android build:
+A fresh clone can build both APK variants without private signing credentials:
 
 ```sh
+flutter build apk --debug --target-platform android-arm64 --dart-define-from-file=config.json
 flutter build apk --release --target-platform android-arm64 --dart-define-from-file=config.json
 ```
 
@@ -31,7 +32,9 @@ flutter build apk --release --target-platform android-arm64 --dart-define-from-f
 
 ## Release signing
 
-Create a private upload key outside the repository. Run the following command and enter passwords interactively.
+Release signing is optional. When `android/key.properties` supplies all four properties below, release builds use that signing identity. Otherwise, release builds fall back to the Android debug key. Debug builds always use the debug key, which the Android tooling creates automatically.
+
+To configure a stable identity for distribution, create a private upload key outside the repository. Run the following command and enter passwords interactively.
 
 ```sh
 keytool -genkeypair -v -keystore /absolute/private/path/soundify-release.jks -alias soundify -keyalg RSA -keysize 2048 -validity 10000
@@ -46,7 +49,7 @@ keyAlias=soundify
 keyPassword=YOUR_PRIVATE_KEY_PASSWORD
 ```
 
-Keep the key and passwords backed up securely. Reuse this identity for application updates. Release builds require all four properties and fail with a setup message when they are missing. Debug builds use the normal debug key. The ARM64 release command above writes `build/app/outputs/flutter-apk/app-release.apk` with release shrinking and Flutter icon tree shaking enabled. Install it with `adb install -r build/app/outputs/flutter-apk/app-release.apk`.
+Keep the key and passwords backed up securely. Reuse this identity for application updates. The properties file and signing keys are excluded from Git. A complete configuration with an invalid key or password fails the build so signing mistakes remain visible. The debug command writes `build/app/outputs/flutter-apk/app-debug.apk`. The ARM64 release command above writes `build/app/outputs/flutter-apk/app-release.apk` with release shrinking and Flutter icon tree shaking enabled. Install it with `adb install -r build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Automated checks
 

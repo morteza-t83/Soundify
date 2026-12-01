@@ -13,12 +13,6 @@ if (releasePropertiesFile.exists()) {
 val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
     .all { !releaseProperties.getProperty(it).isNullOrBlank() }
 
-gradle.taskGraph.whenReady {
-    if (allTasks.any { it.project == project && it.name in listOf("assembleRelease", "bundleRelease", "packageRelease") }) {
-        check(hasReleaseSigning) { "Configure android/key.properties with release signing credentials. See README.md." }
-    }
-}
-
 android {
     namespace = "com.example.soundify"
     compileSdk = flutter.compileSdkVersion
@@ -51,6 +45,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
         }
     }
 }

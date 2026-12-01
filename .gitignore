@@ -42,3 +42,8 @@ config.local.json
 config.*.local.json
 *.p12
 *.pfx
+
+key.properties
+keystore.properties
+*.jks
+*.keystore
